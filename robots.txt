@@ -3,4 +3,4 @@ Allow: /
 Disallow: /carrinho.html
 Disallow: /checkout.html
 
-Sitemap: https://luaryshop.github.io/luary-system/sitemap.xml
+Sitemap: https://www.luaryshop.com.br/sitemap.xml

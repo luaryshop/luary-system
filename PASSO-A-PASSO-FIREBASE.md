@@ -1,3 +1,5 @@
+> **Atualização 2026.12.02-a:** a publicação agora é feita pela Cloudflare Pages, no domínio www.luaryshop.com.br. Siga o arquivo **PUBLICAR-NO-AR.md** para domínio, hospedagem e autorizações do Firebase. Este guia continua valendo para criar o projeto Firebase, o login e as regras.
+
 # Como atualizar o Luary (site + Firebase)
 
 ## 1. Publicar os arquivos

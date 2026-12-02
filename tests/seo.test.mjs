@@ -17,7 +17,7 @@ const ld=S.jsonLdProduct(p,st);t('JSON-LD produto: BRL, preço, sku',ld.offers.p
 t('JSON-LD sem preço não inventa oferta',!S.jsonLdProduct({sku:'A',name:'x'},st).offers);
 t('script JSON-LD não fecha tag',!S.jsonLdScript({a:'</script><script>alert(1)'}).includes('</script>'));
 t('ItemList',S.jsonLdItemList([p,p],st).itemListElement.length===2);
-const sm=S.buildSitemap(st,[p,{sku:'',name:'sem sku'},{sku:'A&B',name:'x'}]);t('sitemap: home + produtos válidos, escapado',sm.includes('<loc>https://a.com/loja/</loc>')&&sm.includes('p/ch-1.html')&&sm.includes('p/a-b.html')&&!sm.includes('A&B')&&(sm.match(/<url>/g)||[]).length===3);
+const sm=S.buildSitemap(st,[p,{sku:'',name:'sem sku'},{sku:'A&B',name:'x'}]);t('sitemap: home + políticas + produtos válidos, escapado',sm.includes('<loc>https://a.com/loja/</loc>')&&sm.includes('<loc>https://a.com/loja/politicas.html</loc>')&&sm.includes('p/ch-1.html')&&sm.includes('p/a-b.html')&&!sm.includes('A&B')&&(sm.match(/<url>/g)||[]).length===4);
 t('robots aponta sitemap',S.buildRobots(st).includes('Sitemap: https://a.com/loja/sitemap.xml'));
 const sp=S.buildSharePage(st,p);t('página de compartilhamento: OG, redirect, XSS escapado',sp.includes('property="og:image" content="https://cdn.x/1.webp"')&&sp.includes('http-equiv="refresh"')&&sp.includes('#produto=CH-1')&&!sp.includes('<b>x</b>')&&sp.includes('&lt;b&gt;x'));
 const evil=S.buildSharePage(st,{sku:'X',name:'"><script>alert(1)</script>',images:[]});t('nome malicioso não injeta script',!evil.includes('"><script>alert')&&(evil.match(/<script>/g)||[]).length===1);

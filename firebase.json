@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "public": "dist",
+    "ignore": [
+      "firebase.json", "**/.*", "**/node_modules/**", "tests/**", "scripts/**",
+      "*.md", "*.zip", "package*.json", "firestore.rules", "luary-backup-*.json", "CNAME"
+    ],
+    "cleanUrls": false,
+    "trailingSlash": false,
+    "redirects": [],
+    "headers": [
+      { "source": "**/*.@(html)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "**/*.@(js|css)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] },
+      { "source": "public/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
+      { "source": "**", "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000" }
+      ] }
+    ]
+  }
+}

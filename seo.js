@@ -1,5 +1,5 @@
 // SEO, Open Graph e compartilhamento — funções puras (sem Firebase), usadas pela loja e pelo painel.
-export const DEFAULT_SITE_URL = "https://luaryshop.github.io/luary-system/";
+export const DEFAULT_SITE_URL = "https://www.luaryshop.com.br/";
 export const DEFAULT_TITLE = "Luary Shop | Acessórios com significado";
 export const DEFAULT_DESCRIPTION = "Chaveiros folheados e presentes com significado. Monte seu pedido de atacado ou encontre a loja oficial da Luary no varejo.";
 export const DEFAULT_OG_IMAGE = "public/images/og-luary.jpg";
@@ -114,7 +114,7 @@ export function applyMeta(doc, meta, ld = null) {
 // Arquivos gerados pelo painel
 export function buildSitemap(settings, products = []) {
   const base = normalizeSiteUrl(settings.siteUrl);
-  const urls = [base, ...products.filter((p) => skuSlug(p.sku)).map((p) => shareLink({ ...settings, sharePagesPublished: true }, p))];
+  const urls = [base, `${base}politicas.html`, ...products.filter((p) => skuSlug(p.sku)).map((p) => shareLink({ ...settings, sharePagesPublished: true }, p))];
   const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${escapeXml(u)}</loc><lastmod>${today}</lastmod></url>`).join("\n")}\n</urlset>\n`;
 }

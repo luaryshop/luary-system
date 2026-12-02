@@ -10,7 +10,7 @@ const DB=()=>({products:{a:{sku:'CH-1',name:'Cruz',category:'Chaveiros',priceWho
  banners:{h:{title:'Hero',imageUrl:'https://x.com/hero.webp',placement:'hero',active:true,position:0}},
  orders:{'LUA-1':{number:'LUA-1',status:'Novo',createdAtIso:'2026-11-01T10:00:00Z',customer:{name:'Ana',whatsapp:'11999990000',city:'SP'},delivery:{arrangeLater:true},payment:{method:'PIX'},items:[{sku:'CH-1',name:'Cruz',qty:2,unitOriginal:50,unitPrice:45,subtotal:90}],totals:{pieces:2,subtotal:90,total:85.5,pixPercent:5,pixDiscount:4.5,shippingMode:'tbd'}}}});
 const cart=`localStorage.setItem('luary-atacado-cart-v1',JSON.stringify({a:6,b:3}));`;
-const vps={desktop:{width:1440,height:900},tablet:{width:820,height:1180},mobile:{width:390,height:844}};
+const vps={desktop:{width:1440,height:900},tablet:{width:820,height:1180},mobile:{width:390,height:844},small:{width:360,height:740}};
 const pages=['index.html','carrinho.html','checkout.html','pedidos.html','content-admin.html','admin.html','cdn.html','romaneio.html?id=LUA-1'];
 for(const [vn,vp] of Object.entries(vps))for(const pg of pages){
  const p=await mk(DB(),pg,vp,cart);
