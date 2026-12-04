@@ -1,0 +1,11 @@
+{
+  "name": "luary-system",
+  "compatibility_date": "2026-12-01",
+  "main": "./src/worker.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "404-page"
+  }
+}
