@@ -145,6 +145,7 @@
     import { unitPrice } from "./pricing.js";
     import { splitCartKey, cartKey, productVariations, validChoice, variantLabel, variationSwatch } from "./order-calc.js";
     import { filterProducts } from "./search.js";
+    import { applyMaintenance } from "./maintenance.js";
     import { buildMeta, applyMeta, jsonLdProduct, jsonLdItemList, shareLink, parseHash, productHash, categoryHash, skuSlug } from "./seo.js";
 
     const firebaseConfig = {
@@ -603,6 +604,7 @@
         const snap = await getDoc(doc(db, "siteSettings", "public"));
         if (!snap.exists()) return;
         const c = snap.data();
+        applyMaintenance(c);
         seoSettings = c; refreshMeta();
         fxReady.then((m) => m && m.setFxLevel(c.fxIntensity));
         DEFAULT_MIN_QTY = Math.max(1, Math.min(999, Number.parseInt(c.defaultMinQty, 10) || 1));

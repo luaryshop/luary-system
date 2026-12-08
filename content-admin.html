@@ -10,12 +10,18 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
 <header class="bg-slate-900 text-white"><div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-<div><div class="text-xl font-bold">Luary <span class="text-amber-300">Studio</span></div><div class="text-xs text-slate-300">Configurações, vitrines e campanhas · <span id="app-version">versão 2026.11.04-h</span></div></div>
+<div><div class="text-xl font-bold">Luary <span class="text-amber-300">Studio</span></div><div class="text-xs text-slate-300">Configurações, vitrines e campanhas · <span id="app-version">versão 2026.12.05-b</span></div></div>
 <div class="flex gap-2"><a href="pedidos.html" class="rounded-lg bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"><i class="fa-solid fa-clipboard-list mr-1"></i> Pedidos</a><a href="admin.html" class="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"><i class="fa-solid fa-box mr-1"></i> Produtos</a><a href="importar.html" class="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"><i class="fa-solid fa-file-import mr-1"></i> Importar</a><button id="logout" class="rounded-lg bg-rose-600 px-3 py-2 text-sm">Sair</button></div>
 </div></header>
 <main class="max-w-7xl mx-auto p-4 md:p-8">
 <div id="login" class="hidden max-w-md mx-auto bg-white rounded-2xl shadow p-6 mt-12"><h1 class="text-xl font-bold mb-4">Acesso administrativo</h1><form id="login-form" class="space-y-3"><input id="email" type="email" required placeholder="E-mail" class="w-full border rounded-lg p-3"><input id="password" type="password" required placeholder="Senha" class="w-full border rounded-lg p-3"><button class="w-full bg-slate-900 text-white rounded-lg p-3">Entrar</button><p id="login-error" class="text-rose-600 text-sm"></p></form></div>
 <div id="app" class="hidden">
+<section id="maint-card" class="mb-6 rounded-2xl border bg-white p-4 md:p-5" aria-labelledby="maint-title">
+<div class="flex flex-wrap items-start justify-between gap-3"><div><h2 id="maint-title" class="font-bold"><i class="fa-solid fa-screwdriver-wrench mr-2 text-amber-600"></i>Modo manutenção</h2><p id="maint-status" class="text-sm text-slate-500 mt-1">Carregando…</p></div>
+<div class="flex flex-wrap gap-2"><button type="button" id="maint-save" class="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Salvar mensagem</button><button type="button" id="maint-toggle" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Ativar manutenção</button></div></div>
+<label class="block mt-3 text-sm font-medium" for="maint-msg">Mensagem que os visitantes veem</label>
+<textarea id="maint-msg" rows="2" maxlength="300" class="mt-1 w-full rounded-lg border p-3 text-sm" placeholder="Estamos fazendo melhorias na loja. Voltamos em breve!"></textarea>
+<p class="mt-2 text-xs text-slate-500">Com a manutenção ligada, quem abre a loja, o carrinho ou o checkout vê um aviso em tela cheia. Para você ver a loja normalmente, acrescente <b>?preview=1</b> ao endereço (exemplo: www.luaryshop.com.br/?preview=1). É um aviso: pedidos já em andamento e o painel não são afetados.</p></section>
 <div class="mb-6"><h1 class="text-2xl font-bold">Central de conteúdo</h1><p class="text-slate-500">Edite os dados públicos e as campanhas sem alterar o código da vitrine.</p></div>
 <nav class="flex flex-wrap gap-2 mb-6" id="tabs">
 <button data-tab="company" class="tab rounded-lg px-4 py-2 bg-slate-900 text-white">Empresa e identidade</button>
@@ -298,7 +304,14 @@ $("seed-shopee").addEventListener("click",async()=>{try{await addDoc(collection(
 document.querySelectorAll("[data-cancel]").forEach(b=>b.addEventListener("click",()=>clearForm(b.dataset.cancel)));
 $("company-form").addEventListener("submit",async e=>{e.preventDefault();try{const data=formData(e.currentTarget);e.currentTarget.querySelectorAll('input[type="number"]').forEach(x=>{if(x.value==="")data[x.name]=0});await setDoc(doc(db,"siteSettings","public"),{...data,updatedAt:serverTimestamp()},{merge:true});await logAdmin("company","Atualizou dados da empresa");alert("Dados da empresa salvos.");}catch(err){console.error(err);alert("Erro ao salvar configurações.");}});
 let companyCache={};
-async function loadCompany(){const s=await getDoc(doc(db,"siteSettings","public"));if(s.exists()){companyCache=s.data();fillForm($("company-form"),companyCache);fillForm($("seo-form"),companyCache)}seoPreview()}
+
+const MAINT_DEFAULT="Estamos fazendo melhorias na loja. Voltamos em breve!";
+function maintUi(){const on=companyCache.maintenance===true;const st=$("maint-status");st.innerHTML=on?'<span class="inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">LIGADA</span> Os visitantes estão vendo o aviso de manutenção.':'<span class="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">DESLIGADA</span> A loja está aberta normalmente.';const t=$("maint-toggle");t.textContent=on?"Desativar manutenção":"Ativar manutenção";t.className="rounded-lg px-4 py-2 text-sm font-semibold text-white "+(on?"bg-emerald-600 hover:bg-emerald-500":"bg-slate-900 hover:bg-slate-700");$("maint-msg").value=companyCache.maintenanceMessage||MAINT_DEFAULT}
+function maintMsg(){return $("maint-msg").value.replace(/\s+/g," ").trim().slice(0,300)||MAINT_DEFAULT}
+async function maintWrite(patch,logText){try{await setDoc(doc(db,"siteSettings","public"),{...patch,maintenanceAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});companyCache={...companyCache,...patch};maintUi();await logAdmin("maintenance",logText);return true}catch(err){console.error(err);alert("Não foi possível salvar. Confira a conexão e o login e tente de novo.");return false}}
+$("maint-toggle").addEventListener("click",async()=>{const turnOn=companyCache.maintenance!==true;if(!confirm(turnOn?"Ativar o modo manutenção?\n\nOs visitantes passam a ver o aviso em tela cheia no lugar da loja.":"Desativar o modo manutenção?\n\nA loja volta a ficar aberta para todos."))return;const ok=await maintWrite({maintenance:turnOn,maintenanceMessage:maintMsg()},turnOn?"Ativou o modo manutenção":"Desativou o modo manutenção");if(ok)alert(turnOn?"Manutenção ATIVADA. Para ver a loja normalmente, abra o site com ?preview=1 no final do endereço.":"Manutenção DESATIVADA. A loja está aberta.")});
+$("maint-save").addEventListener("click",async()=>{const ok=await maintWrite({maintenanceMessage:maintMsg()},"Alterou a mensagem de manutenção");if(ok)alert("Mensagem salva.")});
+async function loadCompany(){const s=await getDoc(doc(db,"siteSettings","public"));if(s.exists()){companyCache=s.data();fillForm($("company-form"),companyCache);fillForm($("seo-form"),companyCache)}maintUi();seoPreview()}
 // ===== Backup e histórico =====
 const BK_COLS=["banners","marketplaceGrids","categories","variationTypes","promotions","products"];
 const ser=v=>v&&typeof v.toDate==="function"?{__ts:v.toDate().toISOString()}:Array.isArray(v)?v.map(ser):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,ser(x)])):v;
