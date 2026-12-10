@@ -132,6 +132,27 @@ export function computeTotals({ lines, coupon = null, payment = "Cartão", setti
   };
 }
 
+export const onlyDigits = (v) => String(v ?? "").replace(/\D/g, "");
+export function isValidCpf(v) {
+  const s = onlyDigits(v);
+  if (s.length !== 11 || /^(\d)\1+$/.test(s)) return false;
+  const dv = (n) => { let sum = 0; for (let i = 0; i < n; i++) sum += Number(s[i]) * (n + 1 - i); const r = (sum * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(s[9]) && dv(10) === Number(s[10]);
+}
+export function isValidCnpj(v) {
+  const s = onlyDigits(v);
+  if (s.length !== 14 || /^(\d)\1+$/.test(s)) return false;
+  const dv = (n) => { const w = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; let sum = 0; for (let i = 0; i < n; i++) sum += Number(s[i]) * w[i]; const r = sum % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(s[12]) && dv(13) === Number(s[13]);
+}
+export const isValidDocument = (v) => { const s = onlyDigits(v); return s.length === 11 ? isValidCpf(s) : s.length === 14 ? isValidCnpj(s) : false; };
+export function formatDocument(v) {
+  const s = onlyDigits(v).slice(0, 14);
+  if (s.length <= 11) return s.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+  return s.replace(/(\d{2})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1/$2").replace(/(\d{4})(\d{1,2})$/, "$1-$2");
+}
+export const formatCep = (v) => { const s = onlyDigits(v).slice(0, 8); return s.length > 5 ? s.slice(0, 5) + "-" + s.slice(5) : s; };
+
 export function validateCustomer(f, { deliveryOptional = false } = {}) {
   const e = {};
   const t = (v) => String(v ?? "").trim();
@@ -139,6 +160,8 @@ export function validateCustomer(f, { deliveryOptional = false } = {}) {
   const phone = String(f.whatsapp ?? "").replace(/\D/g, "");
   if (phone.length < 10 || phone.length > 13) e.whatsapp = "Informe um WhatsApp válido com DDD.";
   if (t(f.city).length < 2) e.city = "Informe sua cidade.";
+  if (onlyDigits(f.document) && !isValidDocument(f.document)) e.document = "CPF ou CNPJ inválido. Confira os números ou deixe em branco.";
+  if (onlyDigits(f.cep) && onlyDigits(f.cep).length !== 8) e.cep = "O CEP tem 8 números.";
   if (!deliveryOptional) {
     if (t(f.street).length < 2) e.street = "Informe a rua.";
     if (!t(f.number)) e.number = "Informe o número (ou S/N).";
@@ -184,11 +207,12 @@ const safeHttps = (u) => { try { return new URL(u).protocol === "https:" ? Strin
 export function buildOrder({ number, form, lines, totals, deliveryOptional = false, source = "site", now = new Date(), installments = null }) {
   return {
     number, status: "Novo", source, createdAtIso: now.toISOString(),
-    customer: { name: clip(form.name, 120), whatsapp: String(form.whatsapp ?? "").replace(/\D/g, "").slice(0, 15), city: clip(form.city, 80) },
+    customer: { name: clip(form.name, 120), whatsapp: String(form.whatsapp ?? "").replace(/\D/g, "").slice(0, 15), city: clip(form.city, 80), ...(onlyDigits(form.document) ? { document: onlyDigits(form.document).slice(0, 14) } : {}) },
     delivery: {
       arrangeLater: !!deliveryOptional,
       recipient: clip(form.recipient, 120), street: clip(form.street, 120), number: clip(form.number, 20),
       complement: clip(form.complement, 80), district: clip(form.district, 80), city: clip(form.deliveryCity, 80), state: clip(form.state, 2).toUpperCase(),
+      ...(onlyDigits(form.cep) ? { cep: onlyDigits(form.cep).slice(0, 8) } : {}),
     },
     payment: paymentInfo(form.payment, installments),
     notes: clip(form.notes, 500),
@@ -230,7 +254,8 @@ const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", c
 export function buildWhatsappMessage(order, { storeName = "Luary Shop", saved = true, maxEncoded = 1800 } = {}) {
   const t = order.totals, c = order.customer, d = order.delivery;
   const head = [`*Novo pedido ${order.number} — ${storeName}*`, "", `*Cliente:* ${c.name}`, `*WhatsApp:* ${c.whatsapp}`, `*Cidade:* ${c.city}`];
-  const addr = d.arrangeLater ? "a combinar no atendimento" : [d.recipient, [d.street, d.number].filter(Boolean).join(", "), d.complement, d.district, [d.city, d.state].filter(Boolean).join("/")].filter(Boolean).join(" — ");
+  if (c.document) head.push(`*CPF/CNPJ:* ${formatDocument(c.document)}`);
+  const addr = d.arrangeLater ? "a combinar no atendimento" : [d.recipient, [d.street, d.number].filter(Boolean).join(", "), d.complement, d.district, [d.city, d.state].filter(Boolean).join("/"), d.cep ? "CEP " + formatCep(d.cep) : ""].filter(Boolean).join(" — ");
   head.push(`*Entrega:* ${addr}`);
   const tail = ["", `*Peças:* ${t.pieces}`, `*Subtotal:* ${brl(t.subtotal)}`];
   if (t.couponDiscount > 0) tail.push(`*Cupom ${t.couponCode}:* -${brl(t.couponDiscount)}`);

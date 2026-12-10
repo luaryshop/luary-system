@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="store.css">
+<link rel="stylesheet" href="motion.css">
 </head>
 <body>
 <header class="topbar"><div class="wrap">
@@ -39,6 +40,7 @@
       <div id="coupon-applied" class="tag" hidden><span>Cupom <strong id="coupon-code"></strong> aplicado</span><button class="link-btn" id="coupon-remove" type="button">Remover</button></div>
       <p class="msg" id="coupon-msg" role="status"></p>
     </div>
+    <div id="min-progress" class="min-progress" hidden><div class="min-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do pedido mínimo"><i></i></div><p class="min-progress-label"></p></div>
     <div id="min-alert" class="alert" hidden></div>
     <div id="pay-box"><p class="pay-title">Como você prefere pagar?</p><div id="pay-options" class="pay-options" role="radiogroup" aria-label="Forma de pagamento"></div></div>
     <div id="totals"></div>
@@ -112,6 +114,14 @@ function render(missingCount = 0) {
   const below = t.belowMin;
   $("min-alert").hidden = !below;
   if (below) $("min-alert").textContent = `Pedido mínimo: ${brl(t.minOrder)}. Faltam ${brl(t.minOrder - t.subtotal)} para finalizar.`;
+  const mp = $("min-progress");
+  mp.hidden = !(t.minOrder > 0);
+  if (t.minOrder > 0) {
+    const ratio = Math.max(0, Math.min(1, t.subtotal / t.minOrder));
+    mp.style.setProperty("--mp", ratio.toFixed(3)); mp.classList.toggle("is-done", !below);
+    mp.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+    mp.querySelector(".min-progress-label").textContent = below ? `${brl(t.subtotal)} de ${brl(t.minOrder)} do pedido mínimo` : "Pedido mínimo atingido ✓";
+  }
   $("go-checkout").disabled = below;
 }
 

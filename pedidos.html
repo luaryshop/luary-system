@@ -36,11 +36,13 @@
 <label class="block"><span class="lbl">Nome *</span><input id="f-name" class="field" maxlength="120"></label>
 <label class="block"><span class="lbl">WhatsApp *</span><input id="f-whatsapp" class="field" maxlength="20"></label>
 <label class="block"><span class="lbl">Cidade / UF</span><input id="f-city" class="field" maxlength="80"></label>
+<label class="block"><span class="lbl">CPF / CNPJ</span><input id="f-document" class="field" maxlength="18" inputmode="numeric"></label>
 <label class="block"><span class="lbl">Pagamento</span><select id="f-payment" class="field"></select></label>
 <label class="block"><span class="lbl">Observações</span><textarea id="f-notes" rows="2" class="field" maxlength="500"></textarea></label></section>
 <section class="rounded-xl border p-3 space-y-3"><h3 class="font-semibold text-sm">Entrega</h3>
 <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="f-later"> Entrega a combinar</label>
 <label class="block"><span class="lbl">Destinatário / local</span><input id="f-recipient" class="field" maxlength="120"></label>
+<label class="block"><span class="lbl">CEP</span><input id="f-cep" class="field" maxlength="9" inputmode="numeric" placeholder="00000-000"></label>
 <div class="grid grid-cols-3 gap-2"><label class="col-span-2 block"><span class="lbl">Rua</span><input id="f-street" class="field" maxlength="120"></label><label class="block"><span class="lbl">Nº</span><input id="f-number" class="field" maxlength="20"></label></div>
 <div class="grid grid-cols-2 gap-2"><label class="block"><span class="lbl">Bairro</span><input id="f-district" class="field" maxlength="80"></label><label class="block"><span class="lbl">Complemento</span><input id="f-complement" class="field" maxlength="80"></label></div>
 <div class="grid grid-cols-3 gap-2"><label class="col-span-2 block"><span class="lbl">Cidade</span><input id="f-dcity" class="field" maxlength="80"></label><label class="block"><span class="lbl">UF</span><input id="f-state" class="field uppercase" maxlength="2"></label></div></section></div>
@@ -75,7 +77,7 @@
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {getFirestore,collection,doc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import {ORDER_STATUSES,ALL_PAYMENT_LABELS as PAYMENT_METHODS,recalcOrder,newOrderNumber,normalizePhone,lineFromProduct} from "./order-calc.js";
+import {ORDER_STATUSES,ALL_PAYMENT_LABELS as PAYMENT_METHODS,recalcOrder,newOrderNumber,normalizePhone,lineFromProduct,isValidDocument,formatDocument} from "./order-calc.js";
 
 const firebaseConfig={apiKey:"AIzaSyCanlMwdfuD9gmVt62nJYYetj4K2-BfWEc",authDomain:"luary-system.firebaseapp.com",projectId:"luary-system",storageBucket:"luary-system.firebasestorage.app",messagingSenderId:"996287172742",appId:"1:996287172742:web:4ff8c22a01cabe4015c107"};
 const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
@@ -100,7 +102,7 @@ function render(){
   $("list").innerHTML=rows.length?rows.map(o=>{const c=o.customer||{},t=o.totals||{},st=o.status||"Novo";
     return `<article class="bg-white border rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center gap-3" data-id="${esc(o.id)}">
     <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="uppercase truncate max-w-[260px]">${esc(c.name||"Cliente")}</b><span class="rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[st]||STATUS_STYLE.Novo}">${esc(st)}</span><span class="text-xs font-mono text-amber-700 font-bold">${esc(o.number||o.id)}</span>${o.source==="painel"?'<span class="text-xs rounded bg-slate-100 px-1.5 py-0.5">avulso</span>':""}</div>
-    <p class="text-xs text-slate-500 mt-1">${esc(fmtDate(o))} · ${esc(c.whatsapp||"sem contato")} · ${esc(c.city||"—")} · ${esc(o.payment?.method||"—")}</p>
+    <p class="text-xs text-slate-500 mt-1">${esc(fmtDate(o))} · ${esc(c.whatsapp||"sem contato")} · ${esc(c.city||"—")}${c.document?" · "+esc(formatDocument(c.document)):""} · ${esc(o.payment?.method||"—")}</p>
     <p class="text-sm font-semibold mt-1">${Number(t.pieces||0)} peça(s) · ${brl(t.total)}${t.couponCode?` · cupom ${esc(t.couponCode)}`:""}</p></div>
     <div class="flex flex-wrap items-center gap-2"><select data-act="status" class="field !mt-0 !w-auto">${ORDER_STATUSES.map(s=>`<option ${s===st?"selected":""}>${s}</option>`).join("")}</select>
     <a data-act="wa" class="btn bg-emerald-600 text-white" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(normalizePhone(c.whatsapp))}?text=${encodeURIComponent(`Olá ${c.name||""}! Aqui é da Luary Shop, sobre o pedido ${o.number||""}.`)}"><i class="fa-brands fa-whatsapp"></i></a>
@@ -136,7 +138,7 @@ function openModal(o){
   editingId=o?o.id:null;draft=structuredClone(o||blank());draft.items=draft.items||[];
   $("m-title").textContent=o?`Editar pedido ${draft.number||o.id}`:"Novo pedido avulso";
   const c=draft.customer||{},d=draft.delivery||{};
-  $("f-name").value=c.name||"";$("f-whatsapp").value=c.whatsapp||"";$("f-city").value=c.city||"";$("f-payment").value=draft.payment?.method||"A combinar";$("f-notes").value=draft.notes||"";
+  $("f-name").value=c.name||"";$("f-whatsapp").value=c.whatsapp||"";$("f-city").value=c.city||"";$("f-document").value=formatDocument(c.document||"");$("f-cep").value=d.cep?String(d.cep).replace(/^(\d{5})(\d{3})$/,"$1-$2"):"";$("f-payment").value=draft.payment?.method||"A combinar";$("f-notes").value=draft.notes||"";
   $("f-later").checked=!!d.arrangeLater;$("f-recipient").value=d.recipient||"";$("f-street").value=d.street||"";$("f-number").value=d.number||"";$("f-district").value=d.district||"";$("f-complement").value=d.complement||"";$("f-dcity").value=d.city||"";$("f-state").value=d.state||"";
   $("f-extra").value=draft.totals?.extraDiscount||0;$("f-ship").value=draft.totals?.shipping??"";
   $("m-error").textContent="";$("add-box").classList.add("hidden");renderItems();$("modal").classList.add("open");
@@ -172,8 +174,9 @@ $("m-save").addEventListener("click",async()=>{
   if(name.length<2){$("m-error").textContent="Informe o nome do cliente.";return}
   if(!draft.items.length){$("m-error").textContent="Adicione ao menos um item.";return}
   const later=$("f-later").checked;
-  draft.customer={name:name.slice(0,120),whatsapp:phone.slice(0,15),city:$("f-city").value.trim().slice(0,80)};
-  draft.delivery={arrangeLater:later,recipient:$("f-recipient").value.trim().slice(0,120),street:$("f-street").value.trim().slice(0,120),number:$("f-number").value.trim().slice(0,20),complement:$("f-complement").value.trim().slice(0,80),district:$("f-district").value.trim().slice(0,80),city:$("f-dcity").value.trim().slice(0,80),state:$("f-state").value.trim().slice(0,2).toUpperCase()};
+  const docDigits=$("f-document").value.replace(/\D/g,"");if(docDigits&&!isValidDocument(docDigits)){alert("CPF ou CNPJ inválido. Confira os números ou deixe em branco.");return}
+  draft.customer={name:name.slice(0,120),whatsapp:phone.slice(0,15),city:$("f-city").value.trim().slice(0,80),...(docDigits?{document:docDigits.slice(0,14)}:{})};
+  draft.delivery={arrangeLater:later,recipient:$("f-recipient").value.trim().slice(0,120),street:$("f-street").value.trim().slice(0,120),number:$("f-number").value.trim().slice(0,20),complement:$("f-complement").value.trim().slice(0,80),district:$("f-district").value.trim().slice(0,80),city:$("f-dcity").value.trim().slice(0,80),state:$("f-state").value.trim().slice(0,2).toUpperCase(),...($("f-cep").value.replace(/\D/g,"").length===8?{cep:$("f-cep").value.replace(/\D/g,"")}:{})};
   draft.payment={method:$("f-payment").value};draft.notes=$("f-notes").value.trim().slice(0,500);
   const final=current(),btn=$("m-save");btn.disabled=true;
   try{

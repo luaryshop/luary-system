@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://viacep.com.br https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#23384a">
 <title>Finalizar pedido | Luary Shop</title>
@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="store.css">
+<link rel="stylesheet" href="motion.css">
 </head>
 <body>
 <header class="topbar"><div class="wrap">
@@ -32,6 +33,7 @@
         <div class="field full"><label for="name">Nome completo *</label><input class="input" id="name" name="name" autocomplete="name" maxlength="120"><div class="err" data-err="name"></div></div>
         <div class="field"><label for="whatsapp">WhatsApp com DDD *</label><input class="input" id="whatsapp" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-9999" maxlength="20"><div class="err" data-err="whatsapp"></div></div>
         <div class="field"><label for="city">Sua cidade / UF *</label><input class="input" id="city" name="city" autocomplete="address-level2" placeholder="Limeira - SP" maxlength="80"><div class="err" data-err="city"></div></div>
+        <div class="field"><label for="document">CPF ou CNPJ (para nota fiscal)</label><input class="input" id="document" name="document" inputmode="numeric" autocomplete="off" maxlength="18" placeholder="Opcional"><div class="err" data-err="document"></div></div>
       </div>
     </section>
 
@@ -40,6 +42,7 @@
       <label class="check"><input type="checkbox" id="later"> <span>Prefiro combinar a entrega pelo WhatsApp</span></label>
       <div id="delivery" class="grid2">
         <div class="field full"><label for="recipient">Nome do destinatário / local</label><input class="input" id="recipient" name="recipient" maxlength="120" placeholder="Ex.: Loja Centro"></div>
+        <div class="field"><label for="cep">CEP</label><input class="input" id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000"><div class="err" data-err="cep"></div><div id="cep-hint" class="hint" aria-live="polite" style="font-size:12px;color:#6d7577;margin-top:4px"></div></div>
         <div class="field"><label for="street">Rua *</label><input class="input" id="street" name="street" autocomplete="address-line1" maxlength="120"><div class="err" data-err="street"></div></div>
         <div class="field"><label for="number">Número *</label><input class="input" id="number" name="number" maxlength="20" placeholder="150 ou S/N"><div class="err" data-err="number"></div></div>
         <div class="field"><label for="complement">Complemento</label><input class="input" id="complement" name="complement" maxlength="80"></div>
@@ -75,14 +78,14 @@
 <script type="module">
 import { $, esc, brl, safeHttps, PLACEHOLDER, db, readCart, clearCart, getCouponCode, setCouponCode, getPayment, setPayment, loadStore, resolveCart, resolveCoupon } from "./store-core.js";
 import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { computeTotals, validateCustomer, newOrderNumber, buildOrder, buildWhatsappMessage, whatsappUrl, paymentQuotes, PAYMENT_METHODS } from "./order-calc.js";
+import { formatDocument, onlyDigits, computeTotals, validateCustomer, newOrderNumber, buildOrder, buildWhatsappMessage, whatsappUrl, paymentQuotes, PAYMENT_METHODS } from "./order-calc.js";
 
 const CUSTOMER_KEY = "luary-customer-v1";
 let store, view = { lines: [], coupon: null, totals: null, shown: null };
 const F = (id) => $(id);
 const payment = () => document.querySelector('input[name="payment"]:checked')?.value || getPayment() || "PIX";
 const quoteFor = (lines, coupon, settings, method) => paymentQuotes({ lines, coupon, settings }).find((x) => x.method === method);
-const formValues = () => Object.fromEntries(["name", "whatsapp", "city", "recipient", "street", "number", "complement", "district", "deliveryCity", "state", "notes"].map((k) => [k, F(k).value]).concat([["payment", payment()]]));
+const formValues = () => Object.fromEntries(["name", "whatsapp", "city", "document", "cep", "recipient", "street", "number", "complement", "district", "deliveryCity", "state", "notes"].map((k) => [k, F(k).value]).concat([["payment", payment()]]));
 
 async function compute(freshStore = store) {
   const { lines, couponLines } = resolveCart(readCart(), freshStore.products, freshStore.promotions);
@@ -157,6 +160,33 @@ function showDone({ order, saved, phone }) {
 
 $("form").addEventListener("input", (e) => { if (e.target.name === "payment") { setPayment(e.target.value); view.totals = computeTotals({ lines: view.lines, coupon: view.coupon, payment: payment(), settings: store.rawSettings }); renderSummary(); } else if (e.target.classList.contains("invalid")) e.target.classList.remove("invalid"); });
 F("later").addEventListener("change", toggleDelivery);
+
+
+// CEP: máscara e preenchimento automático pelo serviço público ViaCEP. Se falhar, o cliente preenche à mão.
+{
+  const cepEl = F("cep"), hint = $("cep-hint"), docEl = F("document");
+  let ctl = null, last = "";
+  docEl.addEventListener("input", () => { docEl.value = formatDocument(docEl.value); });
+  const lookup = async (d) => {
+    last = d; ctl?.abort(); ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 6000);
+    hint.textContent = "Buscando o endereço…";
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${d}/json/`, { signal: ctl.signal });
+      const j = await r.json();
+      if (!r.ok || j.erro) { hint.textContent = "CEP não encontrado. Preencha o endereço manualmente."; return; }
+      const fill = (id, v) => { const el = F(id); if (v && (!el.value.trim() || el.dataset.auto === "1")) { el.value = String(v).slice(0, el.maxLength > 0 ? el.maxLength : 120); el.dataset.auto = "1"; } };
+      fill("street", j.logradouro); fill("district", j.bairro); fill("deliveryCity", j.localidade); fill("state", j.uf);
+      hint.textContent = "Endereço preenchido pelo CEP. Confira e informe o número."; F("number").focus();
+    } catch { hint.textContent = "Não foi possível buscar o CEP agora. Preencha o endereço manualmente."; } finally { clearTimeout(timer); }
+  };
+  cepEl.addEventListener("input", () => {
+    const d = onlyDigits(cepEl.value).slice(0, 8);
+    cepEl.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+    if (d.length === 8 && d !== last) lookup(d); else if (d.length < 8) { hint.textContent = ""; last = ""; }
+  });
+  ["street", "district", "deliveryCity", "state"].forEach((id) => F(id).addEventListener("input", () => { F(id).dataset.auto = ""; }));
+}
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
