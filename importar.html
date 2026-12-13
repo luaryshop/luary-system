@@ -184,7 +184,7 @@ $("dl-catalog").addEventListener("click",async()=>{
     await loadExisting();
     if(!existing.length){alert("Ainda não há produtos cadastrados para baixar.");return}
     const cols=catalogColumns(groupsInProducts(existing));
-    const list=[...existing].sort((a,b)=>String(a.sku||"").localeCompare(String(b.sku||""),"pt-BR",{numeric:true,sensitivity:"base"}));
+    const list=existing.filter(p=>p.kit!==true).sort((a,b)=>String(a.sku||"").localeCompare(String(b.sku||""),"pt-BR",{numeric:true,sensitivity:"base"}));
     const rows=[cols,...list.map(p=>productToRow(p,cols))];
     const widths=cols.map(c=>({SKU:14,Nome:38,Categoria:16,"Descrição":40,Diferenciais:34,Atributos:34,Fotos:40}[c]||(c.startsWith("Variação ")?26:15)));
     const bytes=writeXlsx([{name:"Produtos",rows,widths,header:true},{name:"Instrucoes",rows:TEMPLATE_HELP.map(t=>[t]),widths:[140]}]);

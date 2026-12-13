@@ -30,6 +30,7 @@ export function promoStatus(p, now = new Date()) {
 }
 
 export function appliesToProduct(p, product) {
+  if (product && product.kit === true) return false; // kit já tem preço fechado: promoções e cupons não se somam
   const scope = p.scope || "all";
   if (scope === "all") return true;
   if (scope === "categories") return (p.categories || []).map(norm).includes(norm(product?.category));

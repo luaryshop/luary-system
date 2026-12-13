@@ -81,6 +81,8 @@ async function load(){
     const raw=snap.data();
     // recalcula a partir dos itens: nunca confia em totais gravados que possam ter sido editados à mão
     const o=recalcOrder(raw,{extraDiscount:raw.totals?.extraDiscount||0,shipping:raw.totals?.shipping??null});
+    // kit: a conferência precisa ver o que vai dentro (peças do kit × quantidade pedida)
+    o.items=o.items.map(i=>Array.isArray(i.kitItems)&&i.kitItems.length?{...i,name:`${i.name} — CONTÉM: ${i.kitItems.map(k=>`${(k.qty||1)*i.qty}× ${k.name}`).join(", ")}`}:i);
     o.items=[...o.items].sort((a,b)=>String(a.sku).localeCompare(String(b.sku),"pt-BR",{numeric:true,sensitivity:"base"}));
     const c=o.customer||{},d=o.delivery||{};
     getDoc(doc(db,"siteSettings","public")).then(s=>{if(!s.exists())return;const x=s.data();if(x.companyName)$("store").textContent=String(x.companyName);if(x.whatsapp)$("store-wa").textContent="WhatsApp: "+x.whatsapp}).catch(()=>{});

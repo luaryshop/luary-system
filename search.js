@@ -22,6 +22,7 @@ export function searchFields(p) {
     { w: 3, t: fold(p?.category) },
     { w: 2, t: fold([p?.material, p?.plating, p?.color, p?.brand].filter(Boolean).join(" ")) },
     { w: 2, t: fold([...list(p?.highlights), ...variations].join(" ")) },
+    { w: 2, t: fold(list(p?.kitItems).map((k) => `${k?.name ?? ""} ${k?.sku ?? ""}`).join(" ")) },
     { w: 1, t: fold(p?.description || p?.details) },
   ];
 }

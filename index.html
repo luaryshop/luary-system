@@ -170,7 +170,7 @@
   <a class="floating-contact" href="https://www.instagram.com/luaryshop.oficial/" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-instagram"></i><span>Fale com a Luary</span></a>
 
   <!-- Product detail modal: image gallery, quantity, cart add and WhatsApp -->
-  <div id="product-modal" class="overlay" hidden><section class="detail-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description"><button type="button" class="detail-close" data-close-product aria-label="Fechar detalhes"><i class="fa-solid fa-xmark"></i></button><div class="detail-gallery"><div class="detail-main-photo"><img id="modal-main-img" src="" alt=""><button id="gallery-prev" type="button" class="gallery-nav gallery-prev" aria-label="Foto anterior"><i class="fa-solid fa-chevron-left"></i></button><button id="gallery-next" type="button" class="gallery-nav gallery-next" aria-label="Próxima foto"><i class="fa-solid fa-chevron-right"></i></button><span id="gallery-count" class="gallery-count"></span></div><div id="modal-thumbnails" class="thumbnails" aria-label="Fotos do produto"></div></div><div class="detail-content"><span id="modal-category" class="detail-category"></span><p class="detail-sku">Ref: <span id="modal-sku-value"></span></p><h2 id="modal-title" class="detail-title"></h2><div class="price-box"><div class="price-row"><span class="price-row-label">Preço atacado</span><strong id="modal-price-wholesale" class="wholesale-price"></strong></div><div class="price-row"><span class="price-row-label">Varejo sugerido</span><span id="modal-price-retail" class="retail-price"></span></div><p id="modal-promo" class="modal-promo"></p></div><p id="modal-description" class="detail-description"></p><ul id="modal-highlights" class="detail-highlights" hidden></ul><dl id="modal-attrs" class="detail-attrs" hidden></dl><div id="modal-variations" class="var-picker" hidden></div><div class="purchase-area"><label class="quantity-label" for="modal-quantity">Quantidade</label><div class="quantity-row"><div class="quantity-control"><button type="button" id="modal-quantity-minus" aria-label="Diminuir quantidade"><i class="fa-solid fa-minus"></i></button><input id="modal-quantity" type="number" min="1" max="999" value="1" inputmode="numeric" aria-label="Quantidade desejada"><button type="button" id="modal-quantity-plus" aria-label="Aumentar quantidade"><i class="fa-solid fa-plus"></i></button></div><span class="quantity-hint">Escolha quantas unidades deseja.</span></div><button type="button" id="add-to-cart-btn" class="add-cart-btn"><i class="fa-solid fa-bag-shopping"></i> Adicionar ao meu pedido</button><p id="modal-status" class="inline-status" role="status" aria-live="polite"></p><button type="button" id="share-btn" class="whatsapp-btn" style="width:100%;cursor:pointer"><i class="fa-solid fa-share-nodes"></i> Compartilhar esta peça</button><a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="whatsapp-btn"><i class="fa-brands fa-whatsapp text-base"></i> Consultar atacado no WhatsApp</a></div></div></section></div>
+  <div id="product-modal" class="overlay" hidden><section class="detail-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description"><button type="button" class="detail-close" data-close-product aria-label="Fechar detalhes"><i class="fa-solid fa-xmark"></i></button><div class="detail-gallery"><div class="detail-main-photo"><img id="modal-main-img" src="" alt=""><button id="gallery-prev" type="button" class="gallery-nav gallery-prev" aria-label="Foto anterior"><i class="fa-solid fa-chevron-left"></i></button><button id="gallery-next" type="button" class="gallery-nav gallery-next" aria-label="Próxima foto"><i class="fa-solid fa-chevron-right"></i></button><span id="gallery-count" class="gallery-count"></span></div><div id="modal-thumbnails" class="thumbnails" aria-label="Fotos do produto"></div></div><div class="detail-content"><span id="modal-category" class="detail-category"></span><p class="detail-sku">Ref: <span id="modal-sku-value"></span></p><h2 id="modal-title" class="detail-title"></h2><div class="price-box"><div class="price-row"><span class="price-row-label" id="modal-price-label">Preço atacado</span><strong id="modal-price-wholesale" class="wholesale-price"></strong></div><div class="price-row"><span class="price-row-label">Varejo sugerido</span><span id="modal-price-retail" class="retail-price"></span></div><p id="modal-promo" class="modal-promo"></p></div><p id="modal-description" class="detail-description"></p><div id="modal-kit" class="kit-box" hidden></div><ul id="modal-highlights" class="detail-highlights" hidden></ul><dl id="modal-attrs" class="detail-attrs" hidden></dl><div id="modal-variations" class="var-picker" hidden></div><div class="purchase-area"><label class="quantity-label" for="modal-quantity">Quantidade</label><div class="quantity-row"><div class="quantity-control"><button type="button" id="modal-quantity-minus" aria-label="Diminuir quantidade"><i class="fa-solid fa-minus"></i></button><input id="modal-quantity" type="number" min="1" max="999" value="1" inputmode="numeric" aria-label="Quantidade desejada"><button type="button" id="modal-quantity-plus" aria-label="Aumentar quantidade"><i class="fa-solid fa-plus"></i></button></div><span class="quantity-hint">Escolha quantas unidades deseja.</span></div><button type="button" id="add-to-cart-btn" class="add-cart-btn"><i class="fa-solid fa-bag-shopping"></i> Adicionar ao meu pedido</button><p id="modal-status" class="inline-status" role="status" aria-live="polite"></p><button type="button" id="share-btn" class="whatsapp-btn" style="width:100%;cursor:pointer"><i class="fa-solid fa-share-nodes"></i> Compartilhar esta peça</button><a id="modal-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="whatsapp-btn"><i class="fa-brands fa-whatsapp text-base"></i> Consultar atacado no WhatsApp</a></div></div></section></div>
 
   <div id="cart-modal" class="overlay" hidden><section class="cart-dialog" role="dialog" aria-modal="true" aria-labelledby="cart-title"><header class="cart-heading"><div><h2 id="cart-title">Meu pedido</h2><p>Revise referências e quantidades antes de consultar.</p></div><button type="button" class="detail-close" data-close-cart aria-label="Fechar pedido"><i class="fa-solid fa-xmark"></i></button></header><div id="cart-items" class="cart-items"></div><footer class="cart-footer"><div class="cart-total"><span>Estimativa dos itens com preço informado</span><strong id="cart-total-value">—</strong></div><a id="cart-checkout-btn" href="carrinho.html" class="add-cart-btn"><i class="fa-solid fa-arrow-right"></i> Revisar e finalizar pedido</a><p class="cart-note">Sem pagamento no site. No próximo passo você informa seus dados e envia o pedido pelo WhatsApp.</p></footer></section></div>
 
@@ -234,6 +234,9 @@
     };
     const clampQuantity = (value, min = 1) => Math.max(min, Math.min(999, Number.parseInt(value, 10) || min));
     let DEFAULT_MIN_QTY = 1;
+    const kitList = (p) => (p && p.kit === true && Array.isArray(p.kitItems) ? p.kitItems.filter((k) => k && String(k.name || "").trim()) : []);
+    const kitCount = (p) => kitList(p).reduce((a, k) => a + (Math.max(1, Math.trunc(Number(k.qty)) || 1)), 0);
+    const kitSummary = (p) => { const l = kitList(p); return l.length ? "Contém: " + l.slice(0, 3).map((k) => `${Math.max(1, Math.trunc(Number(k.qty)) || 1)}× ${k.name}`).join(" · ") + (l.length > 3 ? ` · +${l.length - 3} modelos` : "") : ""; };
     const minQtyOf = (product) => Math.max(1, Math.min(999, Number.parseInt(product && product.minQty, 10) || DEFAULT_MIN_QTY));
     const minQtyById = (id) => minQtyOf(productById(id));
     const productById = (id) => { const base = splitCartKey(id).id; return allProducts.find((product) => String(product.id) === base); };
@@ -316,11 +319,12 @@
         const first = images[0] || PLACEHOLDER_IMAGE;
         const second = images[1] || first;
         const sku = product.sku || product.reference || "A confirmar";
-        const description = product.description || product.details || "Consulte os detalhes e a disponibilidade com a equipe Luary.";
+        const description = product.description || kitSummary(product) || product.details || "Consulte os detalhes e a disponibilidade com a equipe Luary.";
+        const kitBadge = product.kit === true && kitCount(product) ? `<span class="kit-badge">KIT · ${kitCount(product)} PEÇAS</span>` : "";
         return `
           <button type="button" class="product-card group" data-open-product="${escapeHtml(product.id)}" aria-label="Ver detalhes de ${escapeHtml(product.name || "produto")}">
             <span class="product-photo block">
-              <span class="product-ref">REF. ${escapeHtml(sku)}</span>
+              <span class="product-ref">REF. ${escapeHtml(sku)}</span>${kitBadge}
               <img src="${escapeHtml(first)}" class="photo-primary" alt="${escapeHtml(product.name || "Produto Luary")}" loading="lazy">
               <img src="${escapeHtml(second)}" class="photo-secondary" alt="" loading="lazy">
             </span>
@@ -330,7 +334,7 @@
               <span class="product-description">${escapeHtml(description)}</span>
               ${variationHint(product)}
               <span class="product-card-footer">
-                <span><span class="product-price-label">Atacado</span><span class="product-price">${priceHtml(product)}</span></span>
+                <span><span class="product-price-label">${product.kit === true ? "Preço do kit" : "Atacado"}</span><span class="product-price">${priceHtml(product)}</span></span>
                 <span class="view-details">Ver detalhes <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></span>
               </span>
             </span>
@@ -420,12 +424,16 @@
       $("modal-highlights").innerHTML = hl.map((x) => `<li>${escapeHtml(x)}</li>`).join(""); $("modal-highlights").hidden = !hl.length;
       const at = product.attributes && typeof product.attributes === "object" && !Array.isArray(product.attributes) ? Object.entries(product.attributes).filter(([k, v]) => String(k).trim() && String(v).trim()).slice(0, 12) : [];
       $("modal-attrs").innerHTML = at.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join(""); $("modal-attrs").hidden = !at.length;
+      const kit = kitList(product);
+      $("modal-kit").hidden = !kit.length;
+      $("modal-kit").innerHTML = kit.length ? `<h3>O que vem no kit <span>${kitCount(product)} peças</span></h3><ul>${kit.map((k) => `<li><b>${Math.max(1, Math.trunc(Number(k.qty)) || 1)}×</b> ${escapeHtml(k.name)}${k.sku ? ` <small>${escapeHtml(k.sku)}</small>` : ""}</li>`).join("")}</ul>` : "";
+      $("modal-price-label").textContent = product.kit === true ? "Preço do kit" : "Preço atacado";
       $("modal-description").style.whiteSpace = "pre-line";
-      $("modal-description").textContent = product.description || product.details || "Produto selecionado para você. Consulte a equipe Luary para confirmar acabamento, disponibilidade e condições de atacado.";
+      $("modal-description").textContent = product.description || product.details || (product.kit === true ? "Kit de revenda com preço fechado. Confira abaixo o que vem dentro." : "Produto selecionado para você. Consulte a equipe Luary para confirmar acabamento, disponibilidade e condições de atacado.");
       const minQ = minQtyOf(product);
       $("modal-quantity").min = String(minQ);
       $("modal-quantity").value = String(minQ);
-      document.querySelector(".quantity-hint").textContent = minQ > 1 ? `Pedido mínimo deste item: ${minQ} unidades.` : "Escolha quantas unidades deseja.";
+      document.querySelector(".quantity-hint").textContent = product.kit === true ? "Vendido por kit completo." : minQ > 1 ? `Pedido mínimo deste item: ${minQ} unidades.` : "Escolha quantas unidades deseja.";
       $("modal-status").textContent = "";
       $("modal-thumbnails").innerHTML = activeImages.map((image, index) => `<button type="button" class="thumbnail${index === 0 ? " active" : ""}" data-image-index="${index}" aria-label="Mostrar foto ${index + 1}" aria-pressed="${index === 0}"><img src="${escapeHtml(image)}" alt="" loading="lazy"></button>`).join("");
       updateGallery();

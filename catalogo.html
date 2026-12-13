@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Catálogo de atacado | Luary Shop</title>
+<link rel="icon" type="image/webp" href="public/images/luary-logo-instagram.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#23384a;--gold:#b28a4b;--ink:#2a3238;--muted:#6d7577;--line:#e3dccd;--paper:#fbf9f4}
+*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#e9e5dc;color:var(--ink);font:14px/1.5 "DM Sans",system-ui,sans-serif}
+.toolbar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(35,56,74,.08)}
+.toolbar-in{max-width:1100px;margin:0 auto;padding:14px 20px;display:grid;gap:12px}
+.toolbar h1{margin:0;font:500 24px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--navy)}
+.tb-row{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+.tb-row label{display:grid;gap:4px;font-size:12px;font-weight:600;color:#475569}
+.tb-row input[type=text],.tb-row input[type=date]{min-height:38px;padding:0 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;min-width:200px}
+.tb-row .chk{display:flex;align-items:center;gap:6px;font-weight:500}
+.cats{display:flex;flex-wrap:wrap;gap:8px 16px}
+.btn{min-height:42px;padding:0 20px;border:0;background:var(--navy);color:#fff;font:700 12px/1 "DM Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:wait}
+.hint{margin:0;font-size:12px;color:var(--muted)}
+.sheet{width:210mm;max-width:100%;margin:20px auto 60px;background:#fff;padding:12mm;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+.cover{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;padding-bottom:14px;border-bottom:2px solid var(--gold)}
+.cover img{width:74px;height:74px;border-radius:50%;object-fit:cover;border:1px solid var(--gold)}
+.cover h2{margin:0;font:500 34px/1 "Cormorant Garamond",Georgia,serif;color:var(--navy)}.cover h2 em{color:var(--gold)}
+.cover p{margin:4px 0 0;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.prep{margin:14px 0 0;font-size:13px}.prep b{color:var(--navy)}
+.terms{margin:12px 0 4px;padding:10px 14px;background:var(--paper);border-left:3px solid var(--gold);font-size:12px;color:#4a5358;display:flex;flex-wrap:wrap;gap:4px 22px}
+.cat{margin:20px 0 0}.cat h3{margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font:500 26px/1 "Cormorant Garamond",Georgia,serif;color:var(--navy);break-after:avoid;page-break-after:avoid}
+.cat h3 small{margin-left:8px;font:600 10px/1 "DM Sans",sans-serif;letter-spacing:.16em;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{border:1px solid var(--line);break-inside:avoid;page-break-inside:avoid;background:#fff}
+.card .ph{aspect-ratio:1/.78;background:#e9e4d9}.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .info{padding:8px 10px 10px}.ref{font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.card h4{margin:2px 0 4px;font:600 14px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--navy);min-height:2.4em}
+.price{font-size:15px;color:var(--navy)}.was{margin-left:6px;font-size:11px;color:#9a9a9a;text-decoration:line-through}
+.meta{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:10.5px;color:var(--muted)}
+.kitbadge{display:inline-block;margin:2px 0 4px;padding:3px 7px;background:var(--gold);color:#fff;font:700 8.5px/1 "DM Sans",sans-serif;letter-spacing:.12em}
+.kl{margin:4px 0 6px;padding:0;list-style:none;font-size:10.5px;color:#4a5358}.kl li{margin:1px 0}
+table{width:100%;border-collapse:collapse;font-size:12px}th{padding:6px 8px;text-align:left;font:700 9px/1 "DM Sans",sans-serif;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--navy)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}tr{break-inside:avoid;page-break-inside:avoid}
+.t-ph img{width:38px;height:38px;object-fit:cover;display:block}.r{text-align:right;white-space:nowrap}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+.foot{margin-top:22px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px}
+@page{size:A4;margin:10mm}
+@media print{body{background:#fff}.no-print{display:none!important}.sheet{margin:0;padding:0;width:auto;box-shadow:none}}
+@media(max-width:720px){.sheet{padding:16px;margin:10px auto}.grid{grid-template-columns:repeat(2,1fr)}.cover{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="toolbar no-print"><div class="toolbar-in">
+  <h1>Catálogo de atacado em PDF</h1>
+  <div class="tb-row">
+    <label>Preparado para (opcional)<input type="text" id="o-customer" maxlength="80" placeholder="Nome do lojista"></label>
+    <label>Preços válidos até<input type="date" id="o-valid"></label>
+    <label>Formato<span class="chk"><input type="radio" name="o-layout" value="grid" checked> Com fotos</span><span class="chk"><input type="radio" name="o-layout" value="table"> Tabela de preços</span></label>
+    <label>Mostrar<span class="chk"><input type="checkbox" id="o-min" checked> Quantidade mínima</span><span class="chk"><input type="checkbox" id="o-retail" checked> Varejo sugerido</span></label>
+    <button class="btn" id="btn-print" disabled>Baixar PDF</button>
+  </div>
+  <div class="cats" id="o-cats" aria-label="Categorias no catálogo"></div>
+  <p class="hint" id="o-status">Carregando produtos…</p>
+  <p class="hint">Ao clicar em <b>Baixar PDF</b>, escolha <b>Salvar como PDF</b> em "Destino" na janela que abrir. Os preços são os de atacado que estão na loja agora, com promoções automáticas ativas.</p>
+</div></div>
+<main class="sheet" id="sheet"><p class="empty">Carregando…</p></main>
+<script type="module">
+import { loadStore, db, $, esc, brl, safeHttps, PLACEHOLDER } from "./store-core.js";
+import { unitPrice } from "./pricing.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+try { sessionStorage.setItem("luaryPreview", "1"); } catch {}   // o aviso de manutenção não esconde esta ferramenta
+
+const KITS = "Kits de revenda";
+let data = null, imgTimer = 0;
+const opts = { customer: "", valid: "", layout: "grid", min: true, retail: true, cats: null };
+const natural = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true, sensitivity: "base" });
+const dateBr = (d) => d.toLocaleDateString("pt-BR");
+const phoneBr = (raw) => { const s = String(raw || "").replace(/\D/g, ""); const n = s.startsWith("55") && s.length > 11 ? s.slice(2) : s; return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : s; };
+const igHandle = (raw) => { const v = String(raw || "").trim(); if (!v) return "@luaryshop.oficial"; const m = v.match(/instagram\.com\/([^/?#]+)/i); return "@" + (m ? m[1] : v.replace(/^@/, "")); };
+const kitItems = (p) => (p.kit === true && Array.isArray(p.kitItems) ? p.kitItems.filter((k) => k && String(k.name || "").trim()) : []);
+const kitPieces = (p) => kitItems(p).reduce((a, k) => a + Math.max(1, Math.trunc(Number(k.qty)) || 1), 0);
+
+function groups() {
+  const byCat = new Map();
+  for (const r of data.rows) { const k = r.p.kit === true ? KITS : (String(r.p.category || "").trim() || "Outras peças"); if (!byCat.has(k)) byCat.set(k, []); byCat.get(k).push(r); }
+  const order = new Map(data.cats.map((c, i) => [String(c.name || "").trim().toLowerCase(), i]));
+  const keys = [...byCat.keys()].sort((a, b) => (a === KITS ? -1 : b === KITS ? 1 : (order.get(a.toLowerCase()) ?? 999) - (order.get(b.toLowerCase()) ?? 999) || natural(a, b)));
+  return keys.map((k) => ({ name: k, rows: byCat.get(k).sort((x, y) => natural(x.p.sku || x.p.name, y.p.sku || y.p.name)) }));
+}
+
+function priceCell(r) { return `<b class="price">${esc(brl(r.price))}</b>${r.original > r.price ? `<span class="was">${esc(brl(r.original))}</span>` : ""}`; }
+function kitBlock(p) { const l = kitItems(p); return l.length ? `<span class="kitbadge">KIT · ${kitPieces(p)} PEÇAS</span><ul class="kl">${l.map((k) => `<li>${Math.max(1, Math.trunc(Number(k.qty)) || 1)}× ${esc(k.name)}</li>`).join("")}</ul>` : ""; }
+function minTxt(r) { return opts.min && Number(r.p.minQty) > 0 ? (r.p.kit === true ? "Vendido por kit" : `Mín. ${Number(r.p.minQty)} un.`) : ""; }
+function retailTxt(r) { return opts.retail && Number(r.p.priceRetail) > 0 ? `Varejo sug. ${brl(r.p.priceRetail)}` : ""; }
+const imgOf = (p) => safeHttps((p.images && p.images[0]) || "") || PLACEHOLDER;
+
+function render() {
+  if (!data) return;
+  const s = data.settings, raw = data.rawSettings, now = new Date();
+  const gs = groups().filter((g) => !opts.cats || opts.cats.has(g.name));
+  const logo = safeHttps(raw.logoUrl || "") || "public/images/luary-logo-instagram.webp";
+  const site = String(raw.siteUrl || "https://www.luaryshop.com.br/").replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const validTxt = opts.valid ? `Preços válidos até ${dateBr(new Date(opts.valid + "T12:00:00"))}` : "";
+  const terms = [s.minOrder > 0 ? `Pedido mínimo: ${brl(s.minOrder)}` : "", opts.min ? "Quantidade mínima por modelo conforme indicado" : "", "Envio para todo o Brasil", "Pagamento: PIX, cartão ou link de pagamento", validTxt].filter(Boolean);
+  const body = gs.length ? gs.map((g) => `<section class="cat"><h3>${esc(g.name)}<small>${g.rows.length} ${g.rows.length === 1 ? "ITEM" : "ITENS"}</small></h3>${opts.layout === "table"
+    ? `<table><thead><tr><th></th><th>Ref.</th><th>Peça</th><th>${opts.min ? "Mínimo" : ""}</th><th>${opts.retail ? "Varejo sug." : ""}</th><th class="r">Atacado</th></tr></thead><tbody>${g.rows.map((r) => `<tr><td class="t-ph"><img src="${esc(imgOf(r.p))}" alt=""></td><td>${esc(r.p.sku || "")}</td><td><b>${esc(r.p.name || "")}</b>${kitBlock(r.p)}</td><td>${esc(minTxt(r))}</td><td>${r.p.priceRetail > 0 && opts.retail ? esc(brl(r.p.priceRetail)) : ""}</td><td class="r">${priceCell(r)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="grid">${g.rows.map((r) => `<article class="card"><div class="ph"><img src="${esc(imgOf(r.p))}" alt=""></div><div class="info"><div class="ref">REF. ${esc(r.p.sku || "")}</div><h4>${esc(r.p.name || "")}</h4>${kitBlock(r.p)}<div class="meta">${priceCell(r)}</div><div class="meta">${[minTxt(r), retailTxt(r)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div></div></article>`).join("")}</div>`}</section>`).join("")
+    : `<p class="empty">Nenhum produto com preço de atacado nas categorias escolhidas.</p>`;
+  $("sheet").innerHTML = `<header class="cover"><img src="${esc(logo)}" alt=""><div><h2>${esc(s.storeName).replace(/\s+(\S+)$/, " <em>$1</em>")}</h2><p>Catálogo de atacado · Semijoias e presentes</p></div></header>
+    ${opts.customer ? `<p class="prep">Preparado para <b>${esc(opts.customer)}</b> · emitido em ${esc(dateBr(now))}</p>` : `<p class="prep">Emitido em ${esc(dateBr(now))}</p>`}
+    <div class="terms">${terms.map((t) => `<span>${esc(t)}</span>`).join("")}</div>${body}
+    <footer class="foot"><span>${esc(s.storeName)}${s.whatsapp ? " · WhatsApp " + esc(phoneBr(s.whatsapp)) : ""}</span><span>${esc(site)} · ${esc(igHandle(raw.instagram))}</span></footer>`;
+  waitImages();
+}
+
+function waitImages() {
+  clearTimeout(imgTimer);
+  const imgs = [...document.querySelectorAll("#sheet img")], btn = $("btn-print"), st = $("o-status");
+  let done = 0; btn.disabled = true;
+  const tick = () => { done++; st.textContent = done >= imgs.length ? `${data.rows.length} produtos no catálogo. Pronto para baixar.` : `Carregando fotos ${done}/${imgs.length}…`; if (done >= imgs.length) btn.disabled = false; };
+  if (!imgs.length) { btn.disabled = false; st.textContent = "Pronto para baixar."; return; }
+  imgs.forEach((im) => { if (im.complete) tick(); else { im.addEventListener("load", tick, { once: true }); im.addEventListener("error", tick, { once: true }); } });
+  imgTimer = setTimeout(() => { btn.disabled = false; st.textContent = "Algumas fotos demoraram; você já pode baixar."; }, 20000);
+}
+
+function buildCats() {
+  const names = groups().map((g) => g.name);
+  opts.cats = new Set(names);
+  $("o-cats").innerHTML = names.map((n) => `<label class="chk"><input type="checkbox" data-cat="${esc(n)}" checked> ${esc(n)}</label>`).join("");
+}
+
+async function init() {
+  try {
+    const st = await loadStore();
+    let cats = []; try { cats = (await getDocs(collection(db, "categories"))).docs.map((d) => d.data()).filter((c) => c.active !== false).sort((a, b) => (a.position ?? 999) - (b.position ?? 999)); } catch {}
+    const rows = st.products.map((p) => { const i = unitPrice(p, st.promotions); return { p, price: Number(i.final) || 0, original: Number(i.original) || 0 }; }).filter((r) => r.price > 0);
+    data = { ...st, rows, cats };
+    const d = new Date(); d.setDate(d.getDate() + 15); $("o-valid").value = d.toISOString().slice(0, 10); opts.valid = $("o-valid").value;
+    buildCats(); render();
+  } catch (e) { console.error(e); $("sheet").innerHTML = '<p class="empty">Não foi possível carregar os produtos agora. Recarregue a página.</p>'; $("o-status").textContent = "Erro ao carregar."; }
+}
+$("o-customer").addEventListener("input", (e) => { opts.customer = e.target.value.trim().slice(0, 80); render(); });
+$("o-valid").addEventListener("change", (e) => { opts.valid = e.target.value; render(); });
+document.querySelectorAll('input[name="o-layout"]').forEach((r) => r.addEventListener("change", () => { opts.layout = r.value; render(); }));
+$("o-min").addEventListener("change", (e) => { opts.min = e.target.checked; render(); });
+$("o-retail").addEventListener("change", (e) => { opts.retail = e.target.checked; render(); });
+$("o-cats").addEventListener("change", (e) => { const c = e.target.closest("[data-cat]"); if (!c) return; c.checked ? opts.cats.add(c.dataset.cat) : opts.cats.delete(c.dataset.cat); render(); });
+$("btn-print").addEventListener("click", () => window.print());
+init();
+</script>
+</body>
+</html>

@@ -78,6 +78,13 @@ export function validChoice(product, choice = {}) {
 }
 
 // Quantidade mínima por SKU (campo `minQty` do produto). Vazio/inválido = 1.
+// Kit de revenda: produto com preço fechado e composição (kit:true, kitItems:[{sku,name,qty}]).
+export function cleanKitItems(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 40)
+    .map((k) => ({ sku: String(k?.sku ?? "").trim().slice(0, 40), name: String(k?.name ?? "").trim().slice(0, 100), qty: Math.max(1, Math.min(999, Math.trunc(num(k?.qty)) || 1)) }))
+    .filter((k) => k.name || k.sku);
+}
+export const kitPieces = (list) => cleanKitItems(list).reduce((a, k) => a + k.qty, 0);
 export const productMinQty = (product) => Math.max(1, Math.min(999, Math.trunc(num(product?.minQty)) || 1));
 
 export function lineFromProduct(product, quantity, promos, { now, choice = {} } = {}) {
@@ -102,6 +109,7 @@ export function lineFromProduct(product, quantity, promos, { now, choice = {} } 
     unitPrice: priced ? round2(info.final) : 0,
     promoName: info.promo ? String(info.promo.name || "") : "",
     subtotal: priced ? round2(info.final * qty) : 0,
+    ...(product?.kit === true ? { kitItems: cleanKitItems(product.kitItems) } : {}),
   };
 }
 
@@ -219,6 +227,7 @@ export function buildOrder({ number, form, lines, totals, deliveryOptional = fal
     items: lines.map((l) => ({
       productId: clip(l.productId, 60), sku: clip(l.sku, 40), name: clip(l.variant ? `${l.name} — ${l.variant}` : l.name, 140), variant: clip(l.variant, 120), image: safeHttps(l.image),
       qty: l.qty, unitOriginal: l.unitOriginal, unitPrice: l.unitPrice, promoName: clip(l.promoName, 80), subtotal: l.subtotal,
+      ...(l.kitItems?.length ? { kitItems: cleanKitItems(l.kitItems) } : {}),
     })),
     totals: {
       pieces: totals.pieces, subtotalOriginal: totals.subtotalOriginal, promoDiscount: totals.promoDiscount, subtotal: totals.subtotal,
@@ -266,7 +275,8 @@ export function buildWhatsappMessage(order, { storeName = "Luary Shop", saved = 
   if (order.notes) tail.push(`*Obs.:* ${order.notes}`);
   if (!saved) tail.push("", "_(Pedido enviado só por aqui: confirmem os valores no atendimento.)_");
 
-  const itemLine = (i) => `• ${i.sku || "s/ref"} — ${i.name} — ${i.qty}x ${i.unitPrice > 0 ? brl(i.unitPrice) : "valor a confirmar"}`;
+  const kitLines = (i) => (i.kitItems?.length ? "\n" + cleanKitItems(i.kitItems).map((k) => `   ↳ ${k.qty * i.qty}x ${k.name}`).join("\n") : "");
+  const itemLine = (i) => `• ${i.sku || "s/ref"} — ${i.name} — ${i.qty}x ${i.unitPrice > 0 ? brl(i.unitPrice) : "valor a confirmar"}${kitLines(i)}`;
   const build = (items, extra = []) => [...head, "", "*Itens:*", ...items.map(itemLine), ...extra, ...tail].join("\n");
   let msg = build(order.items);
   if (encodeURIComponent(msg).length <= maxEncoded) return msg;

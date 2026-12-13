@@ -10,7 +10,7 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
 <header class="bg-slate-900 text-white"><div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-<div><div class="text-xl font-bold">Luary <span class="text-amber-300">Studio</span></div><div class="text-xs text-slate-300">Configurações, vitrines e campanhas · <span id="app-version">versão 2026.12.08-a</span></div></div>
+<div><div class="text-xl font-bold">Luary <span class="text-amber-300">Studio</span></div><div class="text-xs text-slate-300">Configurações, vitrines e campanhas · <span id="app-version">versão 2026.12.11-a</span></div></div>
 <div class="flex gap-2"><a href="pedidos.html" class="rounded-lg bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-300"><i class="fa-solid fa-clipboard-list mr-1"></i> Pedidos</a><a href="admin.html" class="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"><i class="fa-solid fa-box mr-1"></i> Produtos</a><a href="importar.html" class="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"><i class="fa-solid fa-file-import mr-1"></i> Importar</a><button id="logout" class="rounded-lg bg-rose-600 px-3 py-2 text-sm">Sair</button></div>
 </div></header>
 <main class="max-w-7xl mx-auto p-4 md:p-8">
@@ -22,6 +22,7 @@
 <label class="block mt-3 text-sm font-medium" for="maint-msg">Mensagem que os visitantes veem</label>
 <textarea id="maint-msg" rows="2" maxlength="300" class="mt-1 w-full rounded-lg border p-3 text-sm" placeholder="Estamos fazendo melhorias na loja. Voltamos em breve!"></textarea>
 <p class="mt-2 text-xs text-slate-500">Com a manutenção ligada, quem abre a loja, o carrinho ou o checkout vê um aviso em tela cheia. Para você ver a loja normalmente, acrescente <b>?preview=1</b> ao endereço (exemplo: www.luaryshop.com.br/?preview=1). É um aviso: pedidos já em andamento e o painel não são afetados.</p></section>
+<section class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white p-4 md:p-5"><div><h2 class="font-bold"><i class="fa-solid fa-file-pdf mr-2 text-red-600"></i>Catálogo de atacado em PDF</h2><p class="mt-1 text-sm text-slate-500">Gera o catálogo com fotos, referência, preço de atacado e quantidade mínima, pronto para mandar no WhatsApp. Escolha categorias, o formato e o nome do lojista.</p></div><a id="catalog-pdf-link" href="catalogo.html" target="_blank" rel="noopener" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Abrir catálogo em PDF</a></section>
 <div class="mb-6"><h1 class="text-2xl font-bold">Central de conteúdo</h1><p class="text-slate-500">Edite os dados públicos e as campanhas sem alterar o código da vitrine.</p></div>
 <nav class="flex flex-wrap gap-2 mb-6" id="tabs">
 <button data-tab="company" class="tab rounded-lg px-4 py-2 bg-slate-900 text-white">Empresa e identidade</button>
@@ -31,6 +32,7 @@
 <button data-tab="taxonomy" class="tab rounded-lg px-4 py-2 bg-white border">Categorias</button>
 <button data-tab="variations" class="tab rounded-lg px-4 py-2 bg-white border">Variações</button>
 <button data-tab="promotions" class="tab rounded-lg px-4 py-2 bg-white border">Promoções e cupons</button>
+<button data-tab="kits" class="tab rounded-lg px-4 py-2 bg-white border">Kits de revenda</button>
 <button data-tab="prices" class="tab rounded-lg px-4 py-2 bg-white border">Preços em massa</button>
 <button data-tab="backup" class="tab rounded-lg px-4 py-2 bg-white border">Backup e histórico</button>
 <button data-tab="export" class="tab rounded-lg px-4 py-2 bg-white border">Imagens (CDN)</button>
@@ -155,6 +157,27 @@
 <div class="md:col-span-3 flex gap-2"><button class="save-btn">Salvar promoção</button><button type="button" class="cancel-btn" data-cancel="promotion-form">Limpar</button></div></form>
 <div id="promotion-list" class="space-y-2"></div>
 <div class="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900"><b>Importante:</b> os preços promocionais são calculados no navegador, apenas para exibição. O pedido hoje é uma consulta pelo WhatsApp, sem pagamento no site. Antes de aceitar pagamento online, a validação de cupons e totais precisa ser feita no servidor (Fase 5).</div></section>
+<section id="panel-kits" class="panel hidden bg-white rounded-2xl shadow-sm border p-5">
+<div class="flex flex-wrap items-start justify-between gap-3"><div class="max-w-2xl"><h2 class="text-xl font-bold">Kits de revenda</h2><p class="mt-1 text-sm text-slate-500">Monte pacotes com preço fechado, como "Kit Fé, 24 peças". Cada kit aparece na loja como um produto, com a lista do que vem dentro, e entra no pedido, no WhatsApp e no romaneio com a composição. Promoções e cupons não se somam ao preço do kit.</p></div><button type="button" id="kit-new" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Novo kit</button></div>
+<div id="kit-list" class="mt-4 grid gap-3"></div>
+<form id="kit-form" class="hidden mt-5 space-y-4 rounded-xl border p-4" autocomplete="off">
+<h3 id="kit-form-title" class="font-bold">Novo kit</h3>
+<div class="grid gap-3 md:grid-cols-3">
+<label class="block md:col-span-2"><span class="lbl">Nome do kit *</span><input id="k-name" class="field" maxlength="100" placeholder="Kit Fé, 24 peças"></label>
+<label class="block"><span class="lbl">Referência (SKU) *</span><input id="k-sku" class="field" maxlength="30" placeholder="KIT-FE-24"></label>
+<label class="block"><span class="lbl">Preço do kit (R$) *</span><input id="k-price" class="field" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label class="block"><span class="lbl">Varejo sugerido (R$)</span><input id="k-retail" class="field" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label class="block"><span class="lbl">Categoria</span><input id="k-category" class="field" maxlength="60" value="Kits"></label>
+<label class="block md:col-span-2"><span class="lbl">Foto (endereço https, opcional)</span><input id="k-image" class="field" maxlength="400" placeholder="Em branco = foto da primeira peça do kit"></label>
+<label class="flex items-end gap-2 pb-2"><input id="k-active" type="checkbox" checked><span class="text-sm">Mostrar na loja</span></label>
+<label class="block md:col-span-3"><span class="lbl">Descrição (opcional)</span><textarea id="k-desc" class="field" rows="2" maxlength="400" placeholder="Em branco = a loja mostra o que vem no kit"></textarea></label>
+</div>
+<div><span class="lbl">Peças do kit *</span><input id="k-search" class="field" placeholder="Buscar peça por nome ou referência…"><div id="k-results" class="mt-1 grid gap-1"></div></div>
+<div id="k-items" class="overflow-x-auto"></div>
+<p id="k-summary" class="text-sm text-slate-600"></p>
+<p id="k-error" class="hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert"></p>
+<div class="flex flex-wrap gap-2"><button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Salvar kit</button><button type="button" id="kit-cancel" class="rounded-lg border px-4 py-2 text-sm">Cancelar</button></div>
+</form></section>
 <section id="panel-prices" class="panel hidden bg-white rounded-2xl shadow-sm border p-5">
 <h2 class="font-bold text-lg mb-1">Reajuste de preços em massa</h2><p class="text-sm text-slate-500 mb-4">Altere atacado e/ou varejo de vários produtos de uma vez. Confira a prévia antes de aplicar; a alteração fica registrada no histórico administrativo.</p>
 <div class="grid md:grid-cols-4 gap-3">
@@ -176,7 +199,8 @@
 <p class="mt-4 text-sm text-slate-500">URL pública: <code>https://cdn.jsdelivr.net/gh/luaryshop/luary-cdn@{commit}/{pasta}/{arquivo}</code>. As URLs geradas pelo gerenciador são fixadas no commit, então a imagem nova aparece na hora, sem esperar o cache do jsDelivr.</p></section>
 </div></main>
 <style>
-.field{box-sizing:border-box;display:block;width:100%;margin-top:.35rem;border:1px solid #cbd5e1;border-radius:.6rem;padding:.7rem;background:white}.save-btn{background:#0f172a;color:white;padding:.7rem 1rem;border-radius:.6rem;font-weight:600}.cancel-btn{border:1px solid #cbd5e1;padding:.7rem 1rem;border-radius:.6rem}.item{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px solid #e2e8f0;border-radius:.7rem;padding:.8rem}.item small{display:block;color:#64748b}
+.field{box-sizing:border-box;display:block;width:100%;margin-top:.35rem;border:1px solid #cbd5e1;border-radius:.6rem;padding:.7rem;background:white}
+.lbl{display:block;font-size:.8rem;font-weight:600;color:#475569}.save-btn{background:#0f172a;color:white;padding:.7rem 1rem;border-radius:.6rem;font-weight:600}.cancel-btn{border:1px solid #cbd5e1;padding:.7rem 1rem;border-radius:.6rem}.item{display:flex;align-items:center;justify-content:space-between;gap:1rem;border:1px solid #e2e8f0;border-radius:.7rem;padding:.8rem}.item small{display:block;color:#64748b}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script type="module">
@@ -231,7 +255,7 @@ async function renameCategory(oldName,newName){
 document.addEventListener("click",e=>{if(e.target.closest("#cat-sync"))syncCategories().catch(err=>{console.error(err);alert("Não foi possível cadastrar as categorias.")})});
 
 // ===== Produtos (cache para escopo de promoções e reajuste de preços) =====
-async function loadProducts(){const snap=await getDocs(collection(db,"products"));cache.products=snap.docs.map(d=>({id:d.id,...d.data()}));fillCategoryOptions();renderBulkPreview();promoUi();renderCategories();renderBulkVar()}
+async function loadProducts(){const snap=await getDocs(collection(db,"products"));cache.products=snap.docs.map(d=>({id:d.id,...d.data()}));fillCategoryOptions();renderBulkPreview();promoUi();renderKits();renderCategories();renderBulkVar()}
 function allCategoryNames(){return [...new Set([...cache.categories.map(c=>c.name),...cache.products.map(p=>p.category)].filter(Boolean).map(x=>String(x).trim()))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
 function fillCategoryOptions(){
   const names=allCategoryNames(),checked=new Set([...document.querySelectorAll("#promo-cats input:checked")].map(x=>x.value));
@@ -283,7 +307,7 @@ function newPrice(old,op,v,round){let n=op==="pct"?old*(1+v/100):old+v;n=Math.ro
 function renderBulkPreview(){const v=Number($("bp-value").value),box=$("bp-preview");bulkPlan=[];$("bp-apply").disabled=true;
   if(!$("bp-value").value||!v){box.innerHTML='<p class="p-3 text-sm text-slate-400">Informe o valor do reajuste para ver a prévia.</p>';return}
   const scope=$("bp-scope").value,field=$("bp-field").value,fields=field==="both"?["priceWholesale","priceRetail"]:[field],op=$("bp-op").value,round=$("bp-round").value;
-  const list=cache.products.filter(p=>scope==="all"||norm(p.category)===norm(scope));let invalid=0;
+  const list=cache.products.filter(p=>p.kit!==true&&(scope==="all"||norm(p.category)===norm(scope)));let invalid=0;
   const rows=list.map(p=>{const change={};let ok=true;for(const f of fields){const old=Number(p[f]);if(!(old>0))continue;const n=newPrice(old,op,v,round);if(!(n>0)){ok=false;invalid++;continue}if(n!==round2(old))change[f]={old,n}}return{p,change,ok}}).filter(r=>Object.keys(r.change).length||!r.ok);
   bulkPlan=rows.filter(r=>r.ok&&Object.keys(r.change).length);
   box.innerHTML=rows.length?`<table class="min-w-full text-sm"><thead class="bg-slate-50 text-left text-xs text-slate-500"><tr><th class="p-2">SKU</th><th class="p-2">Produto</th><th class="p-2">Atacado</th><th class="p-2">Varejo</th></tr></thead><tbody>${rows.map(r=>{const c=r.change,cell=x=>x?`${esc(brl(x.old))} → <b>${esc(brl(x.n))}</b>`:'<span class="text-slate-400">—</span>';return `<tr class="border-t${r.ok?"":" bg-rose-50"}"><td class="p-2 font-semibold">${esc(r.p.sku)}</td><td class="p-2">${esc(r.p.name)}${r.ok?"":' <span class="text-rose-600">(preço ficaria ≤ 0 — ignorado)</span>'}</td><td class="p-2">${cell(c.priceWholesale)}</td><td class="p-2">${cell(c.priceRetail)}</td></tr>`}).join("")}</tbody></table>`:'<p class="p-3 text-sm text-slate-400">Nenhum produto seria alterado.</p>';
@@ -355,6 +379,41 @@ $("seo-pack").addEventListener("click",async()=>{const msg=$("seo-pack-msg");try
  msg.textContent=`Pacote gerado: ${products.length} página(s) de produto + sitemap.xml + robots.txt. Envie para a raiz do site e marque a opção “Já publiquei…” acima.`;window.__SEO_PACK={files:products.length}}catch(err){console.error(err);msg.textContent="Erro ao gerar o pacote."}});
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();$("login-error").textContent="";try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(err){$("login-error").textContent="Não foi possível entrar. Confira e-mail e senha."}});
 $("logout").addEventListener("click",()=>signOut(auth));
+
+// ---------- Kits de revenda ----------
+let kitDraft=null;
+const kitPiecesOf=l=>(l||[]).reduce((a,i)=>a+(Math.max(1,Math.trunc(Number(i.qty))||1)),0);
+const kitErr=m=>{const e=$("k-error");e.textContent=m||"";e.classList.toggle("hidden",!m)};
+function renderKits(){const box=$("kit-list");if(!box)return;const kits=cache.products.filter(p=>p.kit===true).sort((a,b)=>String(a.name).localeCompare(String(b.name),"pt-BR"));
+box.innerHTML=kits.length?kits.map(k=>`<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div><div class="font-semibold">${esc(k.name)}${k.active===false?' <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-normal">oculto</span>':""}</div><div class="text-xs text-slate-500">REF. ${esc(k.sku)} · ${kitPiecesOf(k.kitItems)} peças · ${(k.kitItems||[]).length} modelos · ${brl(k.priceWholesale)}</div></div><div class="flex flex-wrap gap-2 text-sm"><button type="button" class="rounded-lg border px-3 py-1" data-kit-edit="${esc(k.id)}">Editar</button><button type="button" class="rounded-lg border px-3 py-1" data-kit-toggle="${esc(k.id)}">${k.active===false?"Mostrar na loja":"Ocultar"}</button><button type="button" class="rounded-lg border px-3 py-1 text-red-600" data-kit-del="${esc(k.id)}">Excluir</button></div></div>`).join(""):'<p class="text-sm text-slate-500">Nenhum kit criado ainda. Clique em "Novo kit".</p>'}
+function kitSummary(){const d=kitDraft;if(!d)return;const items=d.items,price=Number($("k-price").value)||0,solo=round2(items.reduce((a,i)=>a+i.qty*(Number(i.price)||0),0)),pcs=kitPiecesOf(items);
+let t=`${pcs} peças em ${items.length} modelo${items.length===1?"":"s"}`;if(solo>0)t+=` · valor avulso no atacado: ${brl(solo)}`;if(price>0&&solo>0){const pct=Math.round((1-price/solo)*100);t+=pct>0?` · o kit sai ${pct}% mais barato que as peças avulsas`:pct<0?` · atenção: o kit está mais caro que as peças avulsas`:" · mesmo valor das peças avulsas"}$("k-summary").textContent=t}
+function renderKitItems(){const d=kitDraft;if(!d)return;$("k-items").innerHTML=d.items.length?`<table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500"><th class="py-1">Ref.</th><th>Peça</th><th class="w-24">Quantidade</th><th class="text-right">Avulso</th><th></th></tr></thead><tbody>${d.items.map((i,n)=>`<tr class="border-t"><td class="py-1 pr-2 text-xs">${esc(i.sku)}</td><td class="pr-2">${esc(i.name)}</td><td><input type="number" min="1" max="999" value="${i.qty}" data-kit-qty="${n}" class="field" style="width:5.5rem"></td><td class="text-right" data-kit-sub="${n}">${brl(i.qty*(Number(i.price)||0))}</td><td class="text-right"><button type="button" class="text-red-600" data-kit-rm="${n}" aria-label="Remover ${esc(i.name)}">remover</button></td></tr>`).join("")}</tbody></table>`:'<p class="text-sm text-slate-500">Nenhuma peça no kit. Use a busca acima.</p>';kitSummary()}
+function kitSearch(){const q=norm($("k-search").value),res=$("k-results");if(q.length<2){res.innerHTML="";return}const have=new Set(kitDraft.items.map(i=>norm(i.sku)));
+const hits=cache.products.filter(p=>p.kit!==true&&p.active!==false&&!have.has(norm(p.sku))&&(norm(p.name).includes(q)||norm(p.sku).includes(q))).slice(0,8);
+res.innerHTML=hits.length?hits.map(p=>`<button type="button" data-kit-add="${esc(p.id)}" class="rounded-lg border px-3 py-2 text-left text-sm hover:bg-slate-50">${esc(p.sku)} — ${esc(p.name)} <span class="text-slate-500">(${Number(p.priceWholesale)>0?brl(p.priceWholesale):"sem preço"})</span></button>`).join(""):'<p class="text-sm text-slate-500">Nenhuma peça encontrada (ou já está no kit).</p>'}
+function openKit(k){kitDraft={id:k?.id||null,items:(k?.kitItems||[]).map(i=>{const p=cache.products.find(x=>x.kit!==true&&norm(x.sku)===norm(i.sku));return{sku:i.sku,name:i.name,qty:Math.max(1,Math.trunc(Number(i.qty))||1),price:Number(p?.priceWholesale)||0,image:p?.images?.[0]||""}})};
+$("kit-form-title").textContent=k?"Editar kit":"Novo kit";$("k-name").value=k?.name||"";$("k-sku").value=k?.sku||"";$("k-sku").disabled=!!k;$("k-price").value=k?.priceWholesale||"";$("k-retail").value=k?.priceRetail||"";$("k-category").value=k?.category||"Kits";$("k-image").value=k?.images?.[0]||"";$("k-desc").value=k?.description||"";$("k-active").checked=k?k.active!==false:true;$("k-search").value="";$("k-results").innerHTML="";kitErr("");$("kit-form").classList.remove("hidden");renderKitItems();$("k-name").focus()}
+async function saveKit(e){e.preventDefault();const d=kitDraft;if(!d)return;const name=$("k-name").value.trim(),sku=$("k-sku").value.trim().toUpperCase().replace(/[^A-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,""),price=round2(Number($("k-price").value)||0),retail=round2(Number($("k-retail").value)||0),image=$("k-image").value.trim();
+if(name.length<3)return kitErr("Informe o nome do kit.");if(!sku)return kitErr("Informe a referência (SKU) do kit.");if(!(price>0))return kitErr("Informe o preço do kit.");if(!d.items.length)return kitErr("Adicione ao menos uma peça ao kit.");if(image&&!/^https:\/\//i.test(image))return kitErr("A foto precisa ser um endereço https.");
+const id=d.id||skuSlug(sku);if(!d.id&&cache.products.some(p=>p.kit!==true&&skuSlug(p.sku)===skuSlug(sku)))return kitErr("Essa referência já é de uma peça do catálogo. Use outra.");if(!d.id&&cache.products.some(p=>p.id===id))return kitErr("Já existe um kit com essa referência.");
+const items=d.items.map(i=>({sku:i.sku,name:i.name,qty:Math.max(1,Math.min(999,Math.trunc(i.qty)||1))}));const img=image||d.items.find(i=>/^https:\/\//i.test(i.image||""))?.image||"";
+const data={kit:true,sku,name,category:$("k-category").value.trim()||"Kits",description:$("k-desc").value.trim(),priceWholesale:price,priceRetail:retail,minQty:1,kitItems:items,images:img?[img]:[],active:$("k-active").checked,updatedAt:serverTimestamp(),...(d.id?{}:{createdAt:serverTimestamp()})};
+try{await setDoc(doc(db,"products",id),data,{merge:true});await logAdmin("kit",(d.id?"Editou":"Criou")+" o kit "+name+" ("+sku+")");$("kit-form").classList.add("hidden");kitDraft=null;await loadProducts()}catch(err){console.error(err);kitErr("Não foi possível salvar. Confira o login e a conexão.")}}
+$("kit-new").addEventListener("click",()=>openKit(null));
+$("kit-cancel").addEventListener("click",()=>{$("kit-form").classList.add("hidden");kitDraft=null});
+$("kit-form").addEventListener("submit",saveKit);
+$("k-search").addEventListener("input",()=>kitDraft&&kitSearch());
+$("k-price").addEventListener("input",kitSummary);
+$("k-name").addEventListener("input",()=>{if(!kitDraft||kitDraft.id||$("k-sku").dataset.touched)return;$("k-sku").value=($("k-name").value.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]+/g,"-").replace(/^-+|-+$/g,"")).slice(0,30)});
+$("k-sku").addEventListener("input",()=>{$("k-sku").dataset.touched="1"});
+$("k-results").addEventListener("click",e=>{const b=e.target.closest("[data-kit-add]");if(!b||!kitDraft)return;const p=cache.products.find(x=>x.id===b.dataset.kitAdd);if(!p)return;kitDraft.items.push({sku:p.sku,name:p.name,qty:Math.max(1,Math.trunc(Number(p.minQty))||6),price:Number(p.priceWholesale)||0,image:p.images?.[0]||""});$("k-search").value="";$("k-results").innerHTML="";renderKitItems()});
+$("k-items").addEventListener("input",e=>{const q=e.target.closest("[data-kit-qty]");if(!q||!kitDraft)return;const n=Number(q.dataset.kitQty),it=kitDraft.items[n];it.qty=Math.max(1,Math.min(999,Math.trunc(Number(q.value))||1));const c=document.querySelector('[data-kit-sub="'+n+'"]');if(c)c.textContent=brl(it.qty*(Number(it.price)||0));kitSummary()});
+$("k-items").addEventListener("click",e=>{const r=e.target.closest("[data-kit-rm]");if(!r||!kitDraft)return;kitDraft.items.splice(Number(r.dataset.kitRm),1);renderKitItems()});
+$("kit-list").addEventListener("click",async e=>{const ed=e.target.closest("[data-kit-edit]"),tg=e.target.closest("[data-kit-toggle]"),dl=e.target.closest("[data-kit-del]");
+if(ed){const k=cache.products.find(p=>p.id===ed.dataset.kitEdit);if(k)openKit(k)}
+if(tg){const k=cache.products.find(p=>p.id===tg.dataset.kitToggle);if(!k)return;try{await updateDoc(doc(db,"products",k.id),{active:k.active===false,updatedAt:serverTimestamp()});await logAdmin("kit",(k.active===false?"Mostrou":"Ocultou")+" o kit "+k.name);await loadProducts()}catch(err){console.error(err);alert("Não foi possível alterar.")}}
+if(dl){const k=cache.products.find(p=>p.id===dl.dataset.kitDel);if(!k||!confirm("Excluir o kit "+k.name+"?\n\nAs peças avulsas não são afetadas. Pedidos já feitos continuam guardados."))return;try{await deleteDoc(doc(db,"products",k.id));await logAdmin("kit","Excluiu o kit "+k.name);await loadProducts()}catch(err){console.error(err);alert("Não foi possível excluir.")}}});
 onAuthStateChanged(auth,async user=>{ $("login").classList.toggle("hidden",!!user);$("app").classList.toggle("hidden",!user);if(user){try{await loadCompany();await loadAll()}catch(e){console.error(e);alert((e.failed?`Sem permissão para ler: ${e.failed.join(", ")}.\n\n`:"Falha ao carregar os dados.\n\n")+`Você entrou como: ${user.email}\n\nNo Firebase → Firestore → Regras, a função isAdmin() precisa listar exatamente este e-mail (em minúsculas, entre aspas). Se acabou de publicar as regras, espere 1 minuto e recarregue a página.`)}}});
 
 // ===== Variações (Banho, Inicial...) — coleção variationTypes (só admin) =====
