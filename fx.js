@@ -2,7 +2,9 @@
 const reduceMq = matchMedia("(prefers-reduced-motion: reduce)");
 const root = document.documentElement;
 let level = "full";
-export const fxLevel = () => (reduceMq.matches ? "off" : level);
+// Aparelho simples (toque, economia de dados, pouca memória ou rede lenta): "completas" vira "suaves" sozinho.
+const weakDevice = () => { try { const c = navigator.connection; return matchMedia("(pointer: coarse)").matches || c?.saveData === true || /(^|-)2g$|^3g$/.test(c?.effectiveType || "") || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 2); } catch { return false; } };
+export const fxLevel = () => (reduceMq.matches ? "off" : level === "full" && weakDevice() ? "soft" : level);
 export function setFxLevel(v) { level = ["full", "soft", "off"].includes(v) ? v : "full"; root.dataset.fx = fxLevel(); }
 reduceMq.addEventListener?.("change", () => { root.dataset.fx = fxLevel(); });
 const raf = (fn) => requestAnimationFrame(fn);

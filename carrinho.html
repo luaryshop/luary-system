@@ -2,13 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#23384a">
 <title>Meu pedido | Luary Shop</title>
 <link rel="icon" type="image/webp" href="public/images/luary-logo-instagram.webp">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preload" href="public/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="public/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="store.css">
 <link rel="stylesheet" href="motion.css">
 </head>
@@ -53,6 +54,7 @@
 
 <script type="module">
 import { $, esc, brl, safeHttps, PLACEHOLDER, readCart, saveCart, cartCount, getCouponCode, setCouponCode, clearCart, getPayment, setPayment, loadStore, resolveCart, resolveCoupon } from "./store-core.js";
+import { sized } from "./images.js";
 import { computeTotals, paymentQuotes } from "./order-calc.js";
 
 let store = null, cart = readCart(), state = { lines: [], coupon: null };
@@ -84,7 +86,7 @@ function render(missingCount = 0) {
   $("items").innerHTML = state.lines.map((l) => {
     const img = safeHttps(l.image) || PLACEHOLDER;
     const promo = l.promoName && l.unitOriginal > l.unitPrice;
-    return `<article class="cart-row" data-id="${esc(l.cartKey)}"><img src="${esc(img)}" alt="" loading="lazy"><div><div class="item-name">${esc(l.name)}</div><div class="item-ref">REF. ${esc(l.sku || "a confirmar")}</div>${l.kitItems && l.kitItems.length ? `<div class="item-ref" style="color:#9e7739">Kit com ${l.kitItems.reduce((a, k) => a + (k.qty || 1), 0) * l.qty} peças no total</div>` : ""}${l.variant ? `<div class="item-var">${esc(l.variant)}</div>` : ""}${promo ? `<span class="item-promo">${esc(l.promoName)}</span>` : ""}
+    return `<article class="cart-row" data-id="${esc(l.cartKey)}"><img src="${esc(sized(img, 160))}" alt="" loading="lazy" decoding="async"><div><div class="item-name">${esc(l.name)}</div><div class="item-ref">REF. ${esc(l.sku || "a confirmar")}</div>${l.kitItems && l.kitItems.length ? `<div class="item-ref" style="color:#9e7739">Kit com ${l.kitItems.reduce((a, k) => a + (k.qty || 1), 0) * l.qty} peças no total</div>` : ""}${l.variant ? `<div class="item-var">${esc(l.variant)}</div>` : ""}${promo ? `<span class="item-promo">${esc(l.promoName)}</span>` : ""}
       ${l.minQty > 1 ? `<div class="item-ref" style="color:#9e7739">Pedido mínimo deste item: ${l.minQty} un.</div>` : ""}<div class="qty"><button type="button" data-act="minus" aria-label="Diminuir" ${l.qty <= l.minQty ? "disabled" : ""}>−</button><input type="number" min="${l.minQty}" max="999" value="${l.qty}" data-act="set" aria-label="Quantidade de ${esc(l.name)}"><button type="button" data-act="plus" aria-label="Aumentar">+</button></div> <button class="link-btn" data-act="remove" type="button" style="margin-left:10px">Remover</button></div>
       <div class="price-col"><strong>${l.priced ? brl(l.subtotal) : "Sob consulta"}</strong>${l.priced ? `<small>${promo ? `<s>${brl(l.unitOriginal)}</s> ` : ""}${brl(l.unitPrice)} /un.</small>` : ""}</div></article>`;
   }).join("");

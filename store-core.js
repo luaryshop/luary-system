@@ -1,9 +1,10 @@
 // Núcleo compartilhado das páginas da loja (carrinho e checkout): Firebase, carrinho, cupom e catálogo.
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, collection, getDocs, getDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, collection, getDocs, getDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-lite.js";
 import { couponDiscount, norm } from "./pricing.js";
 import { lineFromProduct, normalizeSettings, splitCartKey, validChoice } from "./order-calc.js";
 import { applyMaintenance } from "./maintenance.js";
+import { setImageResize } from "./images.js";
 
 export const firebaseConfig = { apiKey: "AIzaSyCanlMwdfuD9gmVt62nJYYetj4K2-BfWEc", authDomain: "luary-system.firebaseapp.com", projectId: "luary-system", storageBucket: "luary-system.firebasestorage.app", messagingSenderId: "996287172742", appId: "1:996287172742:web:4ff8c22a01cabe4015c107" };
 export const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
@@ -39,6 +40,7 @@ export async function loadStore() {
     promotions = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) { console.warn("Promoções indisponíveis; usando preços normais.", e); }
   const rawSettings = settingsSnap && settingsSnap.exists() ? settingsSnap.data() : {};
+  setImageResize(rawSettings.imageResize);
   try { applyMaintenance(rawSettings); } catch (e) { console.warn("Aviso de manutenção indisponível.", e); }
   const settings = normalizeSettings(rawSettings);
   // Quantidade mínima: a do produto vale; sem ela, vale o padrão da empresa.

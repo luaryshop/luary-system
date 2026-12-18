@@ -6,10 +6,12 @@ const reduceMq = matchMedia("(prefers-reduced-motion: reduce)");
 const fineMq = matchMedia("(hover: hover) and (pointer: fine)");
 const raf = requestAnimationFrame;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const motionLevel = () => (reduceMq.matches ? "off" : root.dataset.fx || "full");
+const weak = () => { try { const c = navigator.connection; return !fineMq.matches || c?.saveData === true || /(^|-)2g$|^3g$/.test(c?.effectiveType || "") || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 2); } catch { return false; } };
+export const motionLevel = () => (reduceMq.matches ? "off" : root.dataset.fx || (weak() ? "soft" : "full"));
 
 // ---------- 1. rolagem suave (só mouse com roda; celular e teclado seguem nativos) ----------
 function initSmoothScroll() {
+  if (!fineMq.matches) return; // celular e tablet: rolagem nativa, sem custo nenhum
   let target = scrollY, current = scrollY, last = scrollY, id = 0;
   const max = () => Math.max(0, root.scrollHeight - innerHeight);
   const locked = () => getComputedStyle(document.body).overflow === "hidden" || getComputedStyle(root).overflow === "hidden";
@@ -21,6 +23,7 @@ function initSmoothScroll() {
     return false;
   };
   const tick = () => {
+    if (Math.abs(scrollY - last) > 2) { id = 0; return; } // rolou por outro meio (teclado, barra, link): solta o controle
     const d = target - current;
     current = Math.abs(d) < 0.4 ? target : current + d * 0.11;
     last = current;
@@ -31,14 +34,10 @@ function initSmoothScroll() {
     if (motionLevel() !== "full" || !fineMq.matches || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || locked() || scrollable(e.target)) return;
     e.preventDefault();
-    if (!id) current = target = scrollY;
+    if (!id) current = target = last = scrollY;
     target = clamp(target + e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1), 0, max());
     if (!id) id = raf(tick);
   }, { passive: false });
-  // rolagem vinda de outro lugar (teclado, âncora, barra): sincroniza e solta o controle
-  addEventListener("scroll", () => {
-    if (Math.abs(scrollY - last) > 2) { target = current = last = scrollY; if (id) { cancelAnimationFrame(id); id = 0; } }
-  }, { passive: true });
 }
 
 // ---------- 2. texto em máscara ----------
@@ -100,10 +99,6 @@ function initLivePhoto() {
   }
   const grid = document.getElementById("products-grid");
   if (!grid) return;
-  // fotos só "respiram" enquanto aparecem na tela (poupa bateria)
-  const io = "IntersectionObserver" in window ? new IntersectionObserver((list) => list.forEach((en) => en.target.classList.toggle("mo-live", en.isIntersecting)), { rootMargin: "80px" }) : null;
-  const scan = () => grid.querySelectorAll(".product-photo:not([data-mo])").forEach((p, n) => { p.dataset.mo = "1"; p.style.setProperty("--bi", String(n % 7)); io?.observe(p); });
-  scan(); new MutationObserver(scan).observe(grid, { childList: true });
   grid.addEventListener("pointermove", (e) => {
     if (motionLevel() !== "full" || e.pointerType !== "mouse") return;
     const ph = e.target.closest?.(".product-photo"); if (!ph) return;
@@ -121,7 +116,7 @@ function initStory() {
   const steps = [...sec.querySelectorAll(".story-step")];
   const dots = [...sec.querySelectorAll("[data-go]")];
   const N = steps.length;
-  let live = false, idx = -1, ticking = false;
+  let live = false, idx = -1, ticking = false, near = true;
   const update = () => {
     if (!live) return;
     const r = track.getBoundingClientRect();
@@ -140,7 +135,8 @@ function initStory() {
     else { steps.forEach((s) => s.classList.remove("is-on", "is-past")); dots.forEach((d) => d.removeAttribute("aria-current")); sec.style.removeProperty("--sp"); delete sec.dataset.step; }
   };
   const sync = () => setLive(motionLevel() !== "off");
-  addEventListener("scroll", () => { if (!ticking) { ticking = true; raf(() => { ticking = false; update(); }); } }, { passive: true });
+  if ("IntersectionObserver" in window) new IntersectionObserver((l) => { near = l[0].isIntersecting; if (near) raf(update); }, { rootMargin: "100% 0px" }).observe(sec);
+  addEventListener("scroll", () => { if (!near || ticking) return; ticking = true; raf(() => { ticking = false; update(); }); }, { passive: true });
   addEventListener("resize", () => raf(update));
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-fx"] });
   reduceMq.addEventListener?.("change", sync);

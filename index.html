@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#23384a">
@@ -17,10 +17,14 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Luary Shop","url":"https://www.luaryshop.com.br/","logo":"https://www.luaryshop.com.br/public/images/luary-logo-instagram.webp","sameAs":["https://www.instagram.com/luaryshop.oficial/"]}</script>
   <title>Luary Shop | Acessórios com significado</title>
   <link rel="icon" type="image/webp" href="public/images/luary-logo-instagram.webp">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preload" href="public/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="public/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="preload" as="image" href="public/images/luary-hero-1100.webp" media="(max-width: 860px)" fetchpriority="high">
+<link rel="preload" as="image" href="public/images/luary-hero-1600.webp" media="(min-width: 861px)" fetchpriority="high">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://firestore.googleapis.com">
+<link rel="stylesheet" href="icons.css">
   <style>
     :root{font-family:'DM Sans',Arial,sans-serif;color:#1c2631;background:#fbf9f4;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--ink:#1c2631;--navy:#23384a;--navy-deep:#182a38;--cream:#fbf9f4;--paper:#f4f0e7;--white:#fffefa;--gold:#b28a4b;--gold-light:#dbc394;--rose:#d48c9a;--muted:#747a7a;--line:#e6e0d5;--serif:'Cormorant Garamond',Georgia,serif;scroll-behavior:smooth}
     *{box-sizing:border-box}body{margin:0;min-width:320px;background:var(--cream);color:var(--ink)}a{color:inherit;text-decoration:none}button,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{color:inherit}img{display:block;max-width:100%}::selection{color:#fff;background:var(--navy)}.container{width:min(100% - 72px,1230px);margin:0 auto}.wide-container{width:min(100% - 72px,1344px);margin:0 auto}
@@ -177,11 +181,12 @@
   <script type="module">
 
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, getDocs, getDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, getDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-lite.js";
     import { unitPrice } from "./pricing.js";
     import { splitCartKey, cartKey, productVariations, validChoice, variantLabel, variationSwatch } from "./order-calc.js";
     import { filterProducts } from "./search.js";
     import { applyMaintenance } from "./maintenance.js";
+    import { sized, setImageResize, BLANK } from "./images.js";
     import { buildMeta, applyMeta, jsonLdProduct, jsonLdItemList, shareLink, parseHash, productHash, categoryHash, skuSlug } from "./seo.js";
 
     const firebaseConfig = {
@@ -234,6 +239,10 @@
     };
     const clampQuantity = (value, min = 1) => Math.max(min, Math.min(999, Number.parseInt(value, 10) || min));
     let DEFAULT_MIN_QTY = 1;
+    // Fotos dos cartões: só carregam perto da tela; a foto "de passar o mouse" só carrega quando o mouse chega.
+    const lazyIO = "IntersectionObserver" in window ? new IntersectionObserver((list) => list.forEach((en) => { if (!en.isIntersecting) return; const im = en.target; lazyIO.unobserve(im); if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } }), { rootMargin: "300px 0px" }) : null;
+    function hydrateImages(root) { root.querySelectorAll("img[data-src]").forEach((im) => { if (lazyIO) lazyIO.observe(im); else { im.src = im.dataset.src; delete im.dataset.src; } }); }
+    function loadHoverPhoto(e) { if (e.type === "pointerover" && e.pointerType !== "mouse") return; const im = e.target.closest?.(".product-card")?.querySelector("img[data-hover-src]"); if (im) { im.src = im.dataset.hoverSrc; delete im.dataset.hoverSrc; } }
     const kitList = (p) => (p && p.kit === true && Array.isArray(p.kitItems) ? p.kitItems.filter((k) => k && String(k.name || "").trim()) : []);
     const kitCount = (p) => kitList(p).reduce((a, k) => a + (Math.max(1, Math.trunc(Number(k.qty)) || 1)), 0);
     const kitSummary = (p) => { const l = kitList(p); return l.length ? "Contém: " + l.slice(0, 3).map((k) => `${Math.max(1, Math.trunc(Number(k.qty)) || 1)}× ${k.name}`).join(" · ") + (l.length > 3 ? ` · +${l.length - 3} modelos` : "") : ""; };
@@ -314,10 +323,10 @@
         grid.innerHTML = '<div class="empty-catalog"><span class="empty-symbol">✳</span><h3>Novas peças chegando.</h3><p>Não encontramos produtos nesta categoria. Fale com a Luary para consultar a disponibilidade.</p><a class="text-link" href="https://www.instagram.com/luaryshop.oficial/" target="_blank" rel="noopener noreferrer">Consultar no Instagram <i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>';
         return;
       }
-      grid.innerHTML = products.map((product) => {
+      grid.innerHTML = products.map((product, index) => {
         const images = productImages(product);
         const first = images[0] || PLACEHOLDER_IMAGE;
-        const second = images[1] || first;
+        const second = images[1] || "";
         const sku = product.sku || product.reference || "A confirmar";
         const description = product.description || kitSummary(product) || product.details || "Consulte os detalhes e a disponibilidade com a equipe Luary.";
         const kitBadge = product.kit === true && kitCount(product) ? `<span class="kit-badge">KIT · ${kitCount(product)} PEÇAS</span>` : "";
@@ -325,8 +334,8 @@
           <button type="button" class="product-card group" data-open-product="${escapeHtml(product.id)}" aria-label="Ver detalhes de ${escapeHtml(product.name || "produto")}">
             <span class="product-photo block">
               <span class="product-ref">REF. ${escapeHtml(sku)}</span>${kitBadge}
-              <img src="${escapeHtml(first)}" class="photo-primary" alt="${escapeHtml(product.name || "Produto Luary")}" loading="lazy">
-              <img src="${escapeHtml(second)}" class="photo-secondary" alt="" loading="lazy">
+              <img ${index < 4 ? `src="${escapeHtml(sized(first, 520))}"${index === 0 ? ' fetchpriority="high"' : ""}` : `src="${BLANK}" data-src="${escapeHtml(sized(first, 520))}"`} class="photo-primary" alt="${escapeHtml(product.name || "Produto Luary")}" decoding="async" width="520" height="520">
+              ${second ? `<img src="${BLANK}" data-hover-src="${escapeHtml(sized(second, 520))}" class="photo-secondary" alt="" decoding="async" width="520" height="520">` : ""}
             </span>
             <span class="product-details text-left">
               <span class="product-category">${escapeHtml(product.category || "Joias")}</span>
@@ -340,6 +349,7 @@
             </span>
           </button>`;
       }).join("");
+      hydrateImages(grid);
     }
 
     function applyCatalogFilters(animate = false) {
@@ -369,7 +379,7 @@
 
     function updateGallery() {
       const image = activeImages[activeImageIndex] || PLACEHOLDER_IMAGE;
-      $("modal-main-img").src = image;
+      $("modal-main-img").src = sized(image, 900);
       $("modal-main-img").alt = `${activeProduct?.name || "Produto"} — foto ${activeImageIndex + 1}`;
       $("gallery-count").textContent = activeImages.length > 1 ? `${activeImageIndex + 1} / ${activeImages.length}` : "";
       $("gallery-prev").hidden = activeImages.length <= 1;
@@ -435,7 +445,7 @@
       $("modal-quantity").value = String(minQ);
       document.querySelector(".quantity-hint").textContent = product.kit === true ? "Vendido por kit completo." : minQ > 1 ? `Pedido mínimo deste item: ${minQ} unidades.` : "Escolha quantas unidades deseja.";
       $("modal-status").textContent = "";
-      $("modal-thumbnails").innerHTML = activeImages.map((image, index) => `<button type="button" class="thumbnail${index === 0 ? " active" : ""}" data-image-index="${index}" aria-label="Mostrar foto ${index + 1}" aria-pressed="${index === 0}"><img src="${escapeHtml(image)}" alt="" loading="lazy"></button>`).join("");
+      $("modal-thumbnails").innerHTML = activeImages.map((image, index) => `<button type="button" class="thumbnail${index === 0 ? " active" : ""}" data-image-index="${index}" aria-label="Mostrar foto ${index + 1}" aria-pressed="${index === 0}"><img src="${escapeHtml(sized(image, 160))}" alt="" loading="lazy" decoding="async"></button>`).join("");
       updateGallery();
       updateProductWhatsappLink();
       $("product-modal").hidden = false;
@@ -497,7 +507,7 @@
         const price = productPrice(info.final);
         if (price === null) hasUnknownPrice = true; else knownTotal += price * clampQuantity(quantity, minQtyOf(product));
         return `<article class="cart-item">
-          <img src="${escapeHtml(images[0] || PLACEHOLDER_IMAGE)}" alt="" loading="lazy">
+          <img src="${escapeHtml(sized(images[0] || PLACEHOLDER_IMAGE, 160))}" alt="" loading="lazy" decoding="async">
           <div><div class="cart-item-name">${escapeHtml(product.name || "Peça Luary")}</div>${variantLabel(splitCartKey(id).choice) ? `<div class="item-var">${escapeHtml(variantLabel(splitCartKey(id).choice))}</div>` : ""}<div class="cart-item-ref">REF. ${escapeHtml(product.sku || product.reference || "A confirmar")} · ${info.promo ? `<s>${escapeHtml(currency(info.original))}</s> ` : ""}${escapeHtml(formatPrice(price))} cada${info.promo ? ` · ${escapeHtml(info.promo.name)}` : ""}${minQtyOf(product) > 1 ? ` · mín. ${minQtyOf(product)} un.` : ""}</div></div>
           <div class="cart-item-controls" aria-label="Quantidade de ${escapeHtml(product.name || "produto")}">
             <button type="button" data-cart-action="minus" data-product-id="${escapeHtml(id)}" aria-label="Diminuir" ${Number(quantity) <= minQtyOf(product) ? "disabled" : ""}>−</button>
@@ -523,6 +533,8 @@
       if (lastFocusedElement?.focus) lastFocusedElement.focus({ preventScroll:true });
     }
 
+    $("products-grid").addEventListener("pointerover", loadHoverPhoto);
+    $("products-grid").addEventListener("focusin", loadHoverPhoto);
     $("products-grid").addEventListener("click", (event) => {
       if (event.target.closest("[data-clear-search]")) { setSearch(""); return; }
       if (event.target.closest("[data-all-categories]")) { setCategory("TODOS"); return; }
@@ -662,6 +674,7 @@
         if (!snap.exists()) return;
         const c = snap.data();
         applyMaintenance(c);
+        setImageResize(c.imageResize);
         seoSettings = c; refreshMeta();
         fxReady.then((m) => m && m.setFxLevel(c.fxIntensity));
         DEFAULT_MIN_QTY = Math.max(1, Math.min(999, Number.parseInt(c.defaultMinQty, 10) || 1));

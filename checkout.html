@@ -2,13 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://viacep.com.br https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://viacep.com.br https://cloudflareinsights.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#23384a">
 <title>Finalizar pedido | Luary Shop</title>
 <link rel="icon" type="image/webp" href="public/images/luary-logo-instagram.webp">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="preload" href="public/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="public/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="store.css">
 <link rel="stylesheet" href="motion.css">
 </head>
@@ -77,7 +78,8 @@
 
 <script type="module">
 import { $, esc, brl, safeHttps, PLACEHOLDER, db, readCart, clearCart, getCouponCode, setCouponCode, getPayment, setPayment, loadStore, resolveCart, resolveCoupon } from "./store-core.js";
-import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { sized } from "./images.js";
+import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-lite.js";
 import { formatDocument, onlyDigits, computeTotals, validateCustomer, newOrderNumber, buildOrder, buildWhatsappMessage, whatsappUrl, paymentQuotes, PAYMENT_METHODS } from "./order-calc.js";
 
 const CUSTOMER_KEY = "luary-customer-v1";
@@ -96,7 +98,7 @@ async function compute(freshStore = store) {
 
 function renderSummary() {
   const { lines, totals: t } = view;
-  $("mini").innerHTML = lines.map((l) => `<div class="mini-line"><img src="${esc(safeHttps(l.image) || PLACEHOLDER)}" alt="" loading="lazy"><div class="n"><b>${esc(l.name)}</b>${l.variant ? `<span class="item-var">${esc(l.variant)}</span>` : ""}<span>${l.qty} × ${l.priced ? brl(l.unitPrice) : "sob consulta"} · REF. ${esc(l.sku || "—")}</span></div><strong style="font-size:12px">${l.priced ? brl(l.subtotal) : "—"}</strong></div>`).join("");
+  $("mini").innerHTML = lines.map((l) => `<div class="mini-line"><img src="${esc(sized(safeHttps(l.image) || PLACEHOLDER, 120))}" alt="" loading="lazy" decoding="async"><div class="n"><b>${esc(l.name)}</b>${l.variant ? `<span class="item-var">${esc(l.variant)}</span>` : ""}<span>${l.qty} × ${l.priced ? brl(l.unitPrice) : "sob consulta"} · REF. ${esc(l.sku || "—")}</span></div><strong style="font-size:12px">${l.priced ? brl(l.subtotal) : "—"}</strong></div>`).join("");
   const r = [`<div class="row"><span>Peças</span><span>${t.pieces}</span></div>`];
   if (t.promoDiscount > 0) r.push(`<div class="row ok"><span>Promoções</span><span>− ${brl(t.promoDiscount)}</span></div>`);
   r.push(`<div class="row"><span>Subtotal</span><span>${brl(t.subtotal)}</span></div>`);

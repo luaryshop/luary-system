@@ -21,9 +21,7 @@
 .mk-in .mk-word > span { transform: none; }
 [data-fx="off"] .mk-word > span { transform: none; transition: none; }
 
-/* ---------- foto viva: respiração lenta, paralaxe com o mouse e brilhos dourados ---------- */
-[data-fx="full"] .product-card .product-photo.mo-live img.photo-primary { animation: mo-breathe 12s ease-in-out infinite alternate; animation-delay: calc(var(--bi, 0) * -1.7s); }
-@keyframes mo-breathe { from { scale: 1; } to { scale: 1.05; } }
+/* ---------- foto viva: paralaxe com o mouse e brilhos dourados (sem animação contínua nas fotos: poupa o celular) ---------- */
 .product-card .product-photo img { translate: calc(var(--px, 0) * -9px) calc(var(--py, 0) * -9px); transition: transform .4s, translate .55s cubic-bezier(.2, .7, .2, 1); }
 [data-fx="full"] .hero::before { scale: 1.06; translate: calc(var(--hx, 0) * -18px) calc(var(--hy, 0) * -12px); transition: translate .9s cubic-bezier(.2, .7, .2, 1); }
 .mo-sparks { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; translate: calc(var(--hx, 0) * 12px) calc(var(--hy, 0) * 8px); transition: translate .9s cubic-bezier(.2, .7, .2, 1); }
@@ -37,7 +35,7 @@
 .story-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: clamp(28px, 6vw, 96px); align-items: center; max-width: 1360px; margin: 0 auto; padding: clamp(72px, 11vh, 120px) max(5vw, 24px); }
 .story-visual { position: relative; display: grid; place-items: center; min-height: 360px; }
 .story-disc { position: relative; width: min(38vw, 58vh, 520px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 1px solid rgba(219, 195, 148, .55); box-shadow: 0 30px 90px rgba(0, 0, 0, .45), inset 0 0 0 10px rgba(23, 41, 58, .6); }
-.story-photo { position: absolute; inset: 0; background: url("public/images/luary-chaveiro-cruz-ouro.webp") 50% 50% / cover no-repeat; transform: scale(1.02); transition: transform 1.3s cubic-bezier(.2, .75, .2, 1), background-position 1.3s cubic-bezier(.2, .75, .2, 1); }
+.story-photo { position: absolute; inset: 0; background: url("public/images/luary-chaveiro-cruz-ouro-640.webp") 50% 50% / cover no-repeat; transform: scale(1.02); transition: transform 1.3s cubic-bezier(.2, .75, .2, 1), background-position 1.3s cubic-bezier(.2, .75, .2, 1); }
 .story-disc::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .22), transparent 46%), linear-gradient(180deg, transparent 55%, rgba(23, 41, 58, .55)); }
 .story-ring { position: absolute; width: min(46vw, 70vh, 620px); aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(219, 195, 148, .32); transition: transform 1.4s cubic-bezier(.2, .75, .2, 1); pointer-events: none; }
 .story-ring.r2 { width: min(54vw, 82vh, 730px); border-color: rgba(219, 195, 148, .16); }
@@ -123,7 +121,7 @@
 
 /* ---------- imagens do layout: a peça aparece logo no topo e no bloco de atacado ---------- */
 .hero .hero-stamp { position: relative; width: min(24vw, 330px); height: min(24vw, 330px); padding: 0; transform: none; background: #f4efe6; border: 1px solid rgba(178, 138, 75, .85); box-shadow: 0 26px 70px rgba(20, 34, 46, .34), 0 0 0 10px rgba(251, 249, 244, .24); }
-.hero .hero-stamp-photo { position: absolute; inset: 6px; border-radius: 50%; background: url("public/images/luary-chaveiro-cruz-ouro.webp") 50% 40% / cover no-repeat; }
+.hero .hero-stamp-photo { position: absolute; inset: 6px; border-radius: 50%; background: url("public/images/luary-chaveiro-cruz-ouro-640.webp") 50% 40% / cover no-repeat; }
 .hero .hero-stamp-tag { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); padding: 9px 16px; background: var(--navy, #23384a); color: #f6efe0; font: 600 9px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .22em; white-space: nowrap; }
 .hero .hero-aside { opacity: 1; }
 .hero .mo-sparks { z-index: 2; }
@@ -134,7 +132,7 @@
   .hero .hero-stamp-tag { font-size: 6.5px; padding: 6px 9px; bottom: -9px; letter-spacing: .16em; }
   .hero .scroll-cue { font-size: 8px; }
 }
-.wholesale-section .wholesale-art { background: linear-gradient(145deg, rgba(17, 35, 49, .22), rgba(17, 35, 49, .9)), url("public/images/luary-chaveiro-cruz-ouro.webp") 50% 36% / cover no-repeat; }
+.wholesale-section .wholesale-art { background: linear-gradient(145deg, rgba(17, 35, 49, .22), rgba(17, 35, 49, .9)), url("public/images/luary-chaveiro-cruz-ouro-640.webp") 50% 36% / cover no-repeat; }
 .wholesale-section .wholesale-ring, .wholesale-section .wholesale-ring-two { display: none; }
 
 /* ---------- kits de revenda ---------- */
@@ -145,3 +143,10 @@
 .kit-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: #3f4a50; }
 .kit-box li b { color: var(--navy, #23384a); }
 .kit-box small { color: #8a8f8f; font-size: 11px; }
+
+/* ---------- desempenho: cartões fora da tela não custam desenho nem cálculo ---------- */
+.product-card { content-visibility: auto; contain-intrinsic-size: auto 430px; }
+
+/* ---------- topo com imagem sob medida (menos bytes no celular) ---------- */
+.hero::before { background-image: var(--hero-img, none), url("public/images/luary-hero-1600.webp"); }
+@media (max-width: 860px) { .hero::before { background-image: var(--hero-img, none), url("public/images/luary-hero-1100.webp"); } }
