@@ -1,679 +1,2095 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="h-full bg-gray-50">
+<html lang="pt-BR">
 <head>
-<meta name="robots" content="noindex, nofollow">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo - Luary</title>
-<link rel="icon" type="image/webp" href="public/images/luary-logo-instagram.webp">
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome para Ícones -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luary — Cadastro Único IA + Exportação por Canal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #F8F7F4; color: #1F242D; }
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    .toast-enter { animation: toastIn .2s ease-out; }
+    @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
 </head>
-<body class="h-full flex flex-col justify-between">
+<body class="min-h-screen flex flex-col antialiased">
 
-    <!-- TELA DE LOGIN -->
-    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900 bg-opacity-75 hidden">
-        <div class="max-w-md w-full bg-white rounded-xl shadow-2xl p-8 m-4">
-            <div class="text-center mb-8">
-                <h2 class="text-3xl font-extrabold text-gray-900">Luary Admin</h2>
-                <p class="text-sm text-gray-600 mt-2">Acesse com suas credenciais autorizadas</p>
-            </div>
-            <form id="login-form" class="space-y-6">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">E-mail</label>
-                    <input type="email" id="login-email" required class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700">Senha</label>
-                    <input type="password" id="login-password" required class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                </div>
-                <div id="login-error" class="text-red-500 text-sm hidden"></div>
-                <button type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md transition duration-200">
-                    Entrar no Sistema
-                </button>
-            </form>
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-30">
+    <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-600 to-yellow-800 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          L
         </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-stone-900">Luary — Cadastro Único IA</h1>
+          <p class="text-xs text-stone-500">Análise por imagem • 3 variações • Planilhas por canal</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnExportSite" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition">
+          Site
+        </button>
+        <button id="btnExportShopee" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white transition">
+          Shopee
+        </button>
+        <button id="btnExportML" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-yellow-500 hover:bg-yellow-600 text-stone-950 transition">
+          Mercado Livre
+        </button>
+
+        <div id="customChannelButtons" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <button id="btnAddChannel" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
+          + Canal
+        </button>
+        <button id="btnManageChannels" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition">
+          Canais (ON/OFF)
+        </button>
+
+        <div class="h-6 w-px bg-stone-200 mx-1 hidden sm:block"></div>
+
+        <label class="cursor-pointer px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 transition">
+          Importar
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
+        <button id="btnPullFirebaseProducts" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 transition">
+          Puxar da Loja
+        </button>
+        <button id="btnBackupJson" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition">
+          Backup JSON
+        </button>
+        <label class="cursor-pointer px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 transition">
+          Restaurar
+          <input id="restoreJsonInput" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btnExportAll" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-white transition">
+          Baixar Tudo (.XLSX)
+        </button>
+        <button id="btnAdminAuth" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
+          Entrar (Nuvem)
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- PAINEL ADMINISTRATIVO -->
-    <div id="admin-panel" class="min-h-full flex flex-col hidden">
-        <header class="bg-white shadow-sm border-b border-gray-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap justify-between items-center gap-2">
-                <div class="flex items-center space-x-3">
-                    <span class="text-xl font-bold text-indigo-600"><i class="fa-solid fa-gem mr-2"></i>Luary Dashboard</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span id="user-email-display" class="text-sm text-gray-600 font-medium"></span>
-                    <a href="pedidos.html" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg font-medium text-sm"><i class="fa-solid fa-clipboard-list mr-1"></i> Pedidos</a>
-                    <a href="content-admin.html" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium text-sm"><i class="fa-solid fa-sliders mr-1"></i> Conteúdo do Site</a>
-                    <a href="luary_cadastro_ia.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium text-sm"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Cadastro IA</a>
-                    <button id="logout-btn" class="bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition duration-150">
-                        <i class="fa-solid fa-right-from-bracket mr-2"></i>Sair
-                    </button>
-                </div>
+  <main class="max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <aside class="lg:col-span-3 bg-white rounded-2xl border border-stone-200 p-3.5 flex flex-col gap-3 h-fit lg:sticky lg:top-20">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-stone-900">Produtos (<span id="productCount">0</span>)</h2>
+        <button id="btnNewProduct" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white">
+          + Novo
+        </button>
+      </div>
+
+      <input id="searchProducts" type="text" placeholder="Buscar ID, SKU, nome..." class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200 focus:outline-none focus:border-amber-600 focus:bg-white" />
+
+      <div id="productList" class="space-y-1.5 max-h-[62vh] overflow-y-auto custom-scroll pr-1"></div>
+    </aside>
+
+    <section class="lg:col-span-9 bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnTabCadastro" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-900 text-white">
+            Cadastro Único
+          </button>
+          <button id="btnTabPrecificacao" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">
+            Precificação
+          </button>
+          <div class="ml-1">
+            <h2 id="formHeading" class="text-base font-bold text-stone-900 leading-tight">Cadastro Único</h2>
+            <p id="saveStatus" class="text-xs text-stone-500">Salvo automaticamente</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnCopyAll" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800">
+            Copiar Tudo
+          </button>
+          <button id="btnDuplicateProduct" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200">
+            Duplicar
+          </button>
+          <button id="btnDeleteProduct" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">
+            Excluir
+          </button>
+          <button id="btnSaveProduct" type="button" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white">
+            Salvar Produto
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 p-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div id="dropZone" class="md:col-span-7 cursor-pointer rounded-xl bg-white border border-stone-200 p-3.5 flex items-center gap-3 hover:border-amber-500 transition">
+            <img id="imagePreview" src="https://placehold.co/96x96/F5F5F4/78716C?text=IMG" alt="Prévia" class="w-20 h-20 rounded-xl object-cover border border-stone-200 shrink-0" />
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-stone-900">Enviar imagem do produto</div>
+              <div id="imageFileNameLabel" class="text-xs text-stone-500 truncate">Arraste ou clique para selecionar (nome preservado)</div>
+              <input id="imageInput" type="file" accept="image/*" class="hidden" />
             </div>
-        </header>
+          </div>
 
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-            <!-- Cards de Métricas -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                    <h3 class="text-sm font-medium text-gray-500">Produtos Cadastrados</h3>
-                    <p class="text-3xl font-bold text-gray-900 mt-2" id="metric-products-count">--</p>
-                </div>
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                    <h3 class="text-sm font-medium text-gray-500">Canal de Vendas</h3>
-                    <p class="text-3xl font-bold text-gray-900 mt-2">Atacado</p>
-                </div>
-                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                    <h3 class="text-sm font-medium text-gray-500">Status da CDN (luary-cdn)</h3>
-                    <p class="text-3xl font-bold text-green-600 mt-2">Online</p>
-                </div>
+          <div class="md:col-span-5 space-y-2">
+            <input id="geminiApiKey" type="password" placeholder="API Key Gemini (opcional se já injetada)" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-stone-200 focus:outline-none focus:border-amber-600" />
+            <input id="aiColorRules" type="text" value="Folheado a Ouro, Folheado no Níquel, Folheado a Prata" placeholder="Nomenclatura permitida (ex.: Folheado a Ouro, Folheado no Níquel)" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-stone-200 focus:outline-none focus:border-amber-600" />
+            <div class="flex items-center gap-2">
+              <button id="btnAnalyzeImage" type="button" class="flex-1 px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-900 hover:bg-stone-800 text-white transition">
+                Analisar &amp; Preencher
+              </button>
+              <span id="aiStatus" class="text-[11px] text-stone-500">Pronto</span>
             </div>
+          </div>
+        </div>
+      </div>
 
-            <!-- Feedback inline (substitui alertas bloqueantes) -->
-            <div id="admin-feedback" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
-
-            <!-- Formulário de Cadastro / Edição -->
-            <div class="bg-white shadow-sm rounded-xl border border-gray-200 p-6">
-                <div class="border-b border-gray-200 pb-4 mb-6 flex justify-between items-center">
-                    <div>
-                        <h2 id="form-title" class="text-xl font-bold text-gray-800"><i class="fa-solid fa-box-open mr-2 text-indigo-600"></i>Novo Produto / Referência</h2>
-                        <p class="text-sm text-gray-500 mt-1">Preencha os dados e mapeie as fotos na pasta individual do SKU (`luary-cdn`).</p>
-                    </div>
-                    <button type="button" id="cancel-edit-btn" class="text-sm text-gray-500 hover:text-red-600 hidden">
-                        <i class="fa-solid fa-xmark mr-1"></i>Cancelar Edição
-                    </button>
-                </div>
-
-                <form id="product-form" class="space-y-6">
-                    <input type="hidden" id="editing-doc-id">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">SKU / Referência</label>
-                            <input type="text" id="prod-sku" required placeholder="Ex: LUA-1020" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Título do Produto</label>
-                            <input type="text" id="prod-name" required placeholder="Ex: Anel Solitário Cravejado" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Categoria</label>
-                            <select id="prod-category" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm bg-white focus:ring-indigo-500 focus:border-indigo-500"><option value="">Carregando categorias…</option></select>
-                            <p class="mt-1 text-xs text-gray-500">Lista vinda de <a class="text-indigo-600 underline" href="content-admin.html">Central de conteúdo → Categorias</a>.</p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Preço Atacado (R$)</label>
-                            <input type="number" step="0.01" id="prod-price-wholesale" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Preço Varejo (R$)</label>
-                            <input type="number" step="0.01" id="prod-price-retail" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Quantidade mínima por pedido (un.)</label>
-                        <input type="number" min="1" max="999" step="1" id="prod-min-qty" placeholder="Padrão da empresa" class="mt-1 block w-full md:w-1/2 px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <p class="mt-1 text-xs text-gray-500">Na loja, o cliente não consegue pedir menos que isso deste SKU. Deixe em branco para usar o mínimo padrão definido em Empresa e Identidade.</p>
-                    </div>
-
-                    <div class="border-t border-gray-200 pt-6 space-y-4">
-                        <h3 class="text-sm font-semibold text-gray-800">Detalhes do produto</h3>
-                        <label class="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" id="prod-active" checked class="h-4 w-4"> Visível na loja (desmarque para ocultar sem excluir)</label>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Descrição</label>
-                            <textarea id="prod-desc" rows="4" maxlength="2000" placeholder="Aparece na página do produto e nos marketplaces" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm"></textarea>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Atributos (chave: valor; chave: valor)</label>
-                                <input type="text" id="prod-attrs" maxlength="600" placeholder="Material: Metal folheado; Tema: Religioso" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm">
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700">Diferenciais (separados por ;)</label>
-                                <input type="text" id="prod-highlights" maxlength="800" placeholder="Acabamento resistente; Tamanho compacto" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
-                            <label class="text-xs text-gray-600">Estoque (un.)<input type="number" min="0" step="1" id="prod-stock" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg"></label>
-                            <label class="text-xs text-gray-600">Custo (R$)<input type="number" min="0" step="0.01" id="prod-cost" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg"></label>
-                            <label class="text-xs text-gray-600">Peso (g)<input type="number" min="0" step="0.1" id="prod-weight" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg"></label>
-                            <label class="text-xs text-gray-600">Comprim. (cm)<input type="number" min="0" step="0.1" id="prod-len" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg"></label>
-                            <label class="text-xs text-gray-600">Largura (cm)<input type="number" min="0" step="0.1" id="prod-wid" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg"></label>
-                            <label class="text-xs text-gray-600">Altura (cm)<input type="number" min="0" step="0.1" id="prod-hei" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg"></label>
-                        </div>
-                    </div>
-
-                    <div class="border-t border-gray-200 pt-6">
-                        <h3 class="text-sm font-semibold text-gray-800">Variações que o cliente escolhe</h3>
-                        <p class="text-xs text-gray-500 mt-1 mb-3">Marque as opções que existem para este produto (ex.: Banho → Ouro e Prata). O cliente precisa escolher uma opção de cada grupo marcado antes de adicionar ao pedido. Crie e edite os grupos em <a class="text-indigo-600 underline" href="content-admin.html">Central de conteúdo → Variações</a>.</p>
-                        <div id="prod-variations" class="space-y-3"><p class="text-xs text-gray-400">Carregando variações…</p></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-3">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Título SEO (opcional, até 70 caracteres)</label>
-                            <input type="text" id="prod-seo-title" maxlength="70" placeholder="Padrão: nome da peça + SKU" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Descrição SEO / compartilhamento (opcional, até 200)</label>
-                            <textarea id="prod-seo-desc" rows="2" maxlength="200" placeholder="Aparece no Google e na prévia do WhatsApp" class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg shadow-sm"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="border-t border-gray-200 pt-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Imagens do Produto (até 10 fotos)</label>
-                        <div class="flex flex-wrap items-center gap-3 rounded-lg bg-indigo-50 p-4 text-sm text-indigo-900">
-                            <span id="images-info" class="flex-1 min-w-[220px]">Salve o produto e depois envie as fotos no gerenciador da CDN. Elas são convertidas para WebP, publicadas no GitHub e vinculadas ao produto automaticamente.</span>
-                            <button type="button" id="manage-images-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium"><i class="fa-solid fa-images mr-2"></i>Gerenciar imagens na CDN</button>
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end space-x-4 border-t border-gray-200 pt-6">
-                        <button type="submit" id="submit-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg font-medium shadow-sm transition">
-                            <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Salvar Produto no Firestore
-                        </button>
-                    </div>
-                </form>
+      <form id="unifiedForm" class="space-y-5">
+        <div class="rounded-2xl border border-stone-200 p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-600">Identificação &amp; SKUs</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">ID_Produto</label>
+              <input name="ID_Produto" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
             </div>
-
-            <!-- Seção de Listagem e Gerenciamento de Produtos Cadastrados -->
-            <div class="bg-white shadow-sm rounded-xl border border-gray-200 p-6">
-                <div class="border-b border-gray-200 pb-4 mb-6">
-                    <h2 class="text-xl font-bold text-gray-800"><i class="fa-solid fa-list mr-2 text-indigo-600"></i>Produtos Cadastrados no Sistema</h2>
-                    <p class="text-sm text-gray-500 mt-1">Visualize, edite ou remova os produtos ativos em tempo real.</p>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Foto</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">SKU / Título</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoria</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Atacado / Varejo</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="products-table-body" class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-400">Carregando produtos...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">SKU_Base</label>
+              <input name="SKU_Base" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
             </div>
-        </main>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">SKU_Shopee</label>
+              <input name="SKU_Shopee" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">SKU_ML</label>
+              <input name="SKU_ML" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Nome_Produto</label>
+              <input name="Nome_Produto" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Categoria_Principal</label>
+              <input name="Categoria_Principal" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Foto_Principal</label>
+              <input name="Foto_Principal" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Marca</label>
+              <input name="Marca" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Material</label>
+              <input name="Material" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Banho</label>
+              <input name="Banho" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">URL_Amigavel</label>
+              <input name="URL_Amigavel" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-600">Variações (até 3 por produto — todos os canais)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-2">
+              <div class="text-xs font-semibold text-stone-800">Variação 1</div>
+              <input name="Nome_Variacao_1" placeholder="Ex.: Cor / Banho" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="Valor_Variacao_1" placeholder="Ex.: Folheado a Ouro" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="SKU_Variacao_1" placeholder="SKU Var. 1 (ex.: CH-OURO-01)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="GTIN_Variacao_1" placeholder="GTIN/EAN Var. 1 (opcional)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="Preco_Variacao_1" type="number" step="0.01" placeholder="Valor R$ Var. 1 (opcional)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-amber-200" />
+            </div>
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-2">
+              <div class="text-xs font-semibold text-stone-800">Variação 2</div>
+              <input name="Nome_Variacao_2" placeholder="Ex.: Tamanho" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="Valor_Variacao_2" placeholder="Ex.: Folheado no Níquel" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="SKU_Variacao_2" placeholder="SKU Var. 2 (ex.: CH-NIQ-01)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="GTIN_Variacao_2" placeholder="GTIN/EAN Var. 2 (opcional)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="Preco_Variacao_2" type="number" step="0.01" placeholder="Valor R$ Var. 2 (opcional)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-amber-200" />
+            </div>
+            <div class="bg-stone-50 rounded-xl p-3 border border-stone-200 space-y-2">
+              <div class="text-xs font-semibold text-stone-800">Variação 3</div>
+              <input name="Nome_Variacao_3" placeholder="Ex.: Modelo" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="Valor_Variacao_3" placeholder="Ex.: Folheado a Prata" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="SKU_Variacao_3" placeholder="SKU Var. 3 (ex.: CH-PRATA-01)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="GTIN_Variacao_3" placeholder="GTIN/EAN Var. 3 (opcional)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-stone-200" />
+              <input name="Preco_Variacao_3" type="number" step="0.01" placeholder="Valor R$ Var. 3 (opcional)" class="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white border border-amber-200" />
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-600">Site &amp; SEO</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-stone-600">Descricao_Curta</label>
+                <button type="button" data-copy="Descricao_Curta" class="text-[11px] text-amber-800 font-semibold hover:underline">Copiar</button>
+              </div>
+              <textarea name="Descricao_Curta" rows="3" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200"></textarea>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-stone-600">Descricao_Completa</label>
+                <button type="button" data-copy="Descricao_Completa" class="text-[11px] text-amber-800 font-semibold hover:underline">Copiar</button>
+              </div>
+              <textarea name="Descricao_Completa" rows="3" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200"></textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">SEO_Titulo</label>
+              <input name="SEO_Titulo" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">Tags_Site</label>
+              <input name="Tags_Site" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-600 mb-1">SEO_Descricao</label>
+              <input name="SEO_Descricao" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-orange-200 bg-orange-50/30 p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-orange-800">Shopee</h3>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-stone-600">Titulo_Shopee</label>
+                <button type="button" data-copy="Titulo_Shopee" class="text-[11px] text-orange-800 font-semibold hover:underline">Copiar</button>
+              </div>
+              <input name="Titulo_Shopee" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-stone-200" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-stone-600">Descricao_Shopee</label>
+                <button type="button" data-copy="Descricao_Shopee" class="text-[11px] text-orange-800 font-semibold hover:underline">Copiar</button>
+              </div>
+              <textarea name="Descricao_Shopee" rows="3" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-stone-200"></textarea>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-yellow-300 bg-yellow-50/40 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-yellow-900">Mercado Livre</h3>
+              <span id="mlCounter" class="text-[11px] font-semibold text-stone-500">0/60</span>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-stone-600">Titulo_ML</label>
+                <button type="button" data-copy="Titulo_ML" class="text-[11px] text-yellow-900 font-semibold hover:underline">Copiar</button>
+              </div>
+              <input name="Titulo_ML" maxlength="120" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-stone-200" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-stone-600">Descricao_ML</label>
+                <button type="button" data-copy="Descricao_ML" class="text-[11px] text-yellow-900 font-semibold hover:underline">Copiar</button>
+              </div>
+              <textarea name="Descricao_ML" rows="3" class="w-full px-3 py-2 rounded-xl text-xs bg-white border border-stone-200"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-600">Preços, Estoque, Fiscal &amp; Medidas (deixe em branco se não aplicável)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Preco_Base</label><input name="Preco_Base" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Preco_Shopee</label><input name="Preco_Shopee" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Preco_ML</label><input name="Preco_ML" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Estoque_Site</label><input name="Estoque_Site" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Estoque_Shopee</label><input name="Estoque_Shopee" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Estoque_ML</label><input name="Estoque_ML" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">GTIN_EAN</label><input name="GTIN_EAN" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">NCM</label><input name="NCM" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">CEST</label><input name="CEST" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Peso_Gramas</label><input name="Peso_Gramas" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Altura_Cm</label><input name="Altura_Cm" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Largura_Cm</label><input name="Largura_Cm" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Comprimento_Cm</label><input name="Comprimento_Cm" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+          </div>
+          <div class="pt-3 mt-2 border-t border-stone-100 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-amber-900">Camada Fiscal Controlada (Confirmado por Documento / Contador)</h4>
+              <span class="text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Não preenchido pela IA</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Origem_Mercadoria</label>
+                <select name="Origem_Mercadoria" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200">
+                  <option value="">Aguardando confirmação...</option>
+                  <option value="0">0 - Nacional</option>
+                  <option value="1">1 - Estrangeira (Importação direta)</option>
+                  <option value="2">2 - Estrangeira (Adq. mercado interno)</option>
+                  <option value="3">3 - Nacional (&gt;40% imp.)</option>
+                  <option value="4">4 - Nacional (PPB)</option>
+                  <option value="5">5 - Nacional (&le;40% imp.)</option>
+                  <option value="8">8 - Nacional (&gt;70% imp.)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Unidade_Comercial</label>
+                <input name="Unidade_Comercial" placeholder="Ex.: UN" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">CRT (Regime MEI = 4)</label>
+                <select name="CRT" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200">
+                  <option value="4">4 - Simples Nacional (MEI)</option>
+                  <option value="1">1 - Simples Nacional</option>
+                  <option value="2">2 - Simples Nacional (excesso)</option>
+                  <option value="3">3 - Regime Normal</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">CSOSN_CST</label>
+                <input name="CSOSN_CST" placeholder="Ex.: 102 / 400 / 900" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">CFOP (por operação)</label>
+                <input name="CFOP" placeholder="Ex.: 5102 / 6102" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Fornecedor_Doc (NF / Ficha)</label>
+                <input name="Fornecedor_Doc" placeholder="Ref. nota de compra / composição" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Status_Fiscal</label>
+                <select name="Status_Fiscal" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200">
+                  <option value="Aguardando validação fiscal">Aguardando validação fiscal</option>
+                  <option value="Validado">Validado</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-stone-600 mb-1">Data_Validacao_Fiscal</label>
+                <input name="Data_Validacao_Fiscal" type="date" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div id="pricingView" class="hidden space-y-5">
+        <div class="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-stone-900">Simulador de Precificação por Canal</h3>
+            <p class="text-xs text-stone-500">Usa banho, insumos, peso, margem e taxas para sugerir preços e aplicar no cadastro.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="pricingProductSelect" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200"></select>
+            <button id="btnApplyPricingToForm" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white">
+              Aplicar Preços no Cadastro
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-stone-200 p-4 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-stone-600">Parâmetros do Item</div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Custo Bruto (R$)</label><input id="prCustoBase" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Peso Bruto (g)</label><input id="prPesoBase" type="number" step="0.01" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" /></div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label id="prMargemLabel" class="block text-[11px] font-semibold text-stone-600">Margem Alvo (%)</label>
+                <select id="prMargemTipo" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-white border border-stone-200 text-stone-700">
+                  <option value="perc">Porcentagem (%)</option>
+                  <option value="valor">Valor (R$)</option>
+                </select>
+              </div>
+              <input id="prMargemPct" type="number" step="0.1" value="50" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+            </div>
+            <div><label class="block text-[11px] font-semibold text-stone-600 mb-1">Banho</label><select id="prBanhoSelect" class="w-full px-3 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200"></select></div>
+          </div>
+
+          <div class="rounded-2xl border border-stone-200 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-bold uppercase tracking-wider text-stone-600">Banhos &amp; Insumos</div>
+              <button id="btnAddBathQuick" type="button" class="text-[11px] font-semibold text-amber-800 hover:underline">+ Banho</button>
+            </div>
+            <div id="pricingBathsList" class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll text-xs"></div>
+            <div class="pt-2 border-t border-stone-100 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-stone-600">Insumos</span>
+              <button id="btnAddSupplyQuick" type="button" class="text-[11px] font-semibold text-amber-800 hover:underline">+ Insumo</button>
+            </div>
+            <div id="pricingSuppliesList" class="space-y-1 max-h-28 overflow-y-auto custom-scroll text-xs"></div>
+          </div>
+
+          <div class="rounded-2xl border border-stone-200 p-4 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-stone-600">Resumo de Custos</div>
+            <div class="flex justify-between text-xs"><span class="text-stone-500">Custo /g Banho:</span><span id="prBathPerGram" class="font-bold">R$ 0,00</span></div>
+            <div class="flex justify-between text-xs"><span class="text-stone-500">Banho Total:</span><span id="prBathTotal" class="font-bold">R$ 0,00</span></div>
+            <div class="flex justify-between text-xs"><span class="text-stone-500">Insumos:</span><span id="prSuppliesTotal" class="font-bold">R$ 0,00</span></div>
+            <div class="flex justify-between text-xs pt-1 border-t border-stone-100"><span class="text-stone-600 font-semibold">Peso Total (Envio):</span><span id="prTotalWeight" class="font-bold text-stone-900">0,00 g</span></div>
+            <div class="flex justify-between text-sm pt-2 border-t border-stone-200"><span class="font-bold text-stone-800">Custo Produção:</span><span id="prProductionCost" class="font-black text-amber-800">R$ 0,00</span></div>
+          </div>
+        </div>
+
+        <div id="pricingChannelsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="channelExportModal" class="fixed inset-0 z-50 hidden bg-stone-950/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 w-full max-w-xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <h3 id="channelModalTitle" class="text-base font-bold text-stone-900">Exportar Canal</h3>
+        <button id="btnCloseChannelModal" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+          <div id="channelModalInfo" class="font-semibold">Modelo selecionado</div>
+          <div id="channelModalCount" class="mt-0.5">0 produto(s)</div>
+        </div>
+        <div id="channelFiscalWarning" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900"></div>
+        <div id="channelPreviewBox" class="bg-stone-50 border border-stone-200 rounded-xl p-3 text-[11px] text-stone-600 max-h-44 overflow-auto custom-scroll"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btnDownloadChannelXlsx" type="button" class="px-4 py-3 rounded-xl text-sm font-semibold bg-amber-700 hover:bg-amber-800 text-white">
+            Baixar .XLSX do Canal
+          </button>
+          <button id="btnDownloadChannelCsv" type="button" class="px-4 py-3 rounded-xl text-sm font-semibold bg-stone-900 hover:bg-stone-800 text-white">
+            Baixar .CSV do Canal
+          </button>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <!-- Scripts Firebase e Lógica -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  <div id="addChannelModal" class="fixed inset-0 z-50 hidden bg-stone-950/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-900">Adicionar Novo Canal</h3>
+        <button id="btnCloseAddChannelModal" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Nome do Canal</label>
+          <input id="newChannelName" placeholder="Ex.: Shopee BR 2, Shein VIP" class="w-full px-3 py-2 rounded-xl text-sm bg-stone-50 border border-stone-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Modelo de Colunas Base</label>
+          <select id="newChannelTemplate" class="w-full px-3 py-2 rounded-xl text-sm bg-stone-50 border border-stone-200">
+            <option value="Completo">Completo (SKU, variações, fotos, preços)</option>
+            <option value="Site">Site (42 colunas Luary)</option>
+            <option value="Shopee">Shopee</option>
+            <option value="Mercado Livre">Mercado Livre</option>
+          </select>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-stone-50 border-t border-stone-200 flex justify-end gap-2">
+        <button id="btnCancelAddChannel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200">Cancelar</button>
+        <button id="btnSaveNewChannel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-700 text-white">Salvar Canal</button>
+      </div>
+    </div>
+  </div>
 
-        // Resolve local helper modules safely; if the preview frame uses a non-hierarchical
-        // base URL (such as blob: or srcdoc:), fall back to the public site origin or no-op helpers.
-        const canUseRelativeModules = /^https?:$/i.test(window.location.protocol) && Boolean(window.location.host);
-        const moduleBase = canUseRelativeModules ? "./" : "https://www.luaryshop.com.br/";
+  <div id="manageChannelsModal" class="fixed inset-0 z-50 hidden bg-stone-950/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-900">Ativar / Desativar Canais</h3>
+        <button id="btnCloseManageChannelsModal" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <div class="p-5 space-y-3 max-h-[65vh] overflow-y-auto custom-scroll">
+        <div id="optionalChannelsList" class="space-y-2.5"></div>
+        <div id="customChannelsList" class="space-y-2 pt-2 border-t border-stone-100"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-stone-50 border-t border-stone-200 flex justify-end">
+        <button id="btnDoneManageChannels" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-900 text-white">Concluir</button>
+      </div>
+    </div>
+  </div>
 
-        async function loadHelperModules() {
-            try {
-                const [cdnMod, importMod, orderMod] = await Promise.all([
-                    import(`${moduleBase}cdn-lib.js`),
-                    import(`${moduleBase}import-core.js`),
-                    import(`${moduleBase}order-calc.js`)
-                ]);
-                return {
-                    publicProductImages: cdnMod.publicProductImages,
-                    normalizeSku: cdnMod.normalizeSku,
-                    isValidSku: cdnMod.isValidSku,
-                    parseAttributes: importMod.parseAttributes,
-                    formatAttributes: importMod.formatAttributes,
-                    parseList: importMod.parseList,
-                    variationSwatch: orderMod.variationSwatch
-                };
-            } catch (err) {
-                console.warn("Módulos locais indisponíveis neste contexto; usando fallbacks seguros.", err);
-                return {
-                    publicProductImages: async () => [],
-                    normalizeSku: (v) => String(v || "").trim().toUpperCase(),
-                    isValidSku: (v) => /^[A-Z0-9_-]{2,40}$/i.test(String(v || "").trim()),
-                    parseAttributes: (raw) => {
-                        const out = {};
-                        String(raw || "").split(";").forEach((part) => {
-                            const [k, ...rest] = part.split(":");
-                            if (k && rest.length) out[k.trim()] = rest.join(":").trim();
-                        });
-                        return out;
-                    },
-                    formatAttributes: (attrs) => Object.entries(attrs || {}).map(([k, v]) => `${k}: ${v}`).join("; "),
-                    parseList: (raw) => String(raw || "").split(";").map((s) => s.trim()).filter(Boolean),
-                    variationSwatch: () => ""
-                };
-            }
+  <div id="bathSupplyModal" class="fixed inset-0 z-50 hidden bg-stone-950/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <h3 id="bathSupplyModalTitle" class="text-base font-bold text-stone-900">Editar Banho</h3>
+        <button id="btnCloseBathSupplyModal" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <div id="bathFields" class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Nome do Banho</label>
+          <input id="bathName" placeholder="Ex.: Folheado a Ouro 18k" class="w-full px-3 py-2 rounded-xl text-sm bg-stone-50 border border-stone-200" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Cotação (R$/kg)</label>
+            <input id="bathQuote" type="number" step="0.01" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Milésimos</label>
+            <input id="bathMilesimos" type="number" step="0.1" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Taxa/g (R$)</label>
+            <input id="bathFee" type="number" step="0.01" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+          </div>
+        </div>
+      </div>
+      <div id="supplyFields" class="hidden p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Nome do Insumo</label>
+          <input id="supplyName" placeholder="Ex.: Argola / Mosquetão / Tag" class="w-full px-3 py-2 rounded-xl text-sm bg-stone-50 border border-stone-200" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Custo (R$)</label>
+            <input id="supplyCost" type="number" step="0.01" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-600 mb-1">Peso (g)</label>
+            <input id="supplyWeight" type="number" step="0.01" class="w-full px-2.5 py-2 rounded-xl text-xs bg-stone-50 border border-stone-200" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-stone-700 cursor-pointer pt-1">
+          <input id="supplyAddBath" type="checkbox" class="h-4 w-4 accent-amber-700 rounded cursor-pointer" />
+          <span>Somar este peso ao cálculo do banho</span>
+        </label>
+      </div>
+      <div class="px-5 py-3.5 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-2">
+        <button id="btnDeleteBathSupply" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200">Excluir</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btnCancelBathSupply" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200">Cancelar</button>
+          <button id="btnSaveBathSupply" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="authModal" class="fixed inset-0 z-50 hidden bg-stone-950/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-stone-200 w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-900">Login Admin (luary-system)</h3>
+        <button id="btnCloseAuthModal" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">E-mail Admin</label>
+          <input id="authEmail" type="email" value="luarysemijoias@gmail.com" class="w-full px-3 py-2 rounded-xl text-sm bg-stone-50 border border-stone-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1">Senha</label>
+          <input id="authPassword" type="password" placeholder="Sua senha do painel" class="w-full px-3 py-2 rounded-xl text-sm bg-stone-50 border border-stone-200" />
+        </div>
+        <div id="authError" class="hidden text-xs text-rose-600 font-semibold"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-2">
+        <button id="btnAuthLogout" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200">Sair</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="btnCancelAuth" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200">Cancelar</button>
+          <button id="btnAuthSubmit" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-700 hover:bg-amber-800 text-white">Entrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden toast-enter bg-stone-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'luary_cadastro_unico_ia_v3';
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCanlMwdfuD9gmVt62nJYYetj4K2-BfWEc",
+      authDomain: "luary-system.firebaseapp.com",
+      projectId: "luary-system",
+      storageBucket: "luary-system.firebasestorage.app",
+      messagingSenderId: "996287172742",
+      appId: "1:996287172742:web:4ff8c22a01cabe4015c107"
+    };
+    const CLOUD_DOC_PATH = ['pricingConfig', 'state'];
+    let fbAuth = null;
+    let fbDb = null;
+    let fbReady = false;
+    let fbSaveTimer = null;
+
+    const SITE_LUARY_HEADERS = [
+      'Identificador URL','Nome','Categorias','Nome da variação 1','Valor da variação 1',
+      'Nome da variação 2','Valor da variação 2','Nome da variação 3','Valor da variação 3',
+      'Preço','Preço promocional','Peso (kg)','Altura (cm)','Largura (cm)','Comprimento (cm)',
+      'Estoque','SKU','Código de barras','Exibir na loja','Frete gratis','Descrição','Tags',
+      'Título para SEO','Descrição para SEO','Marca','Produto Físico','MPN','Sexo','Faixa etária',
+      'Custo','NCM','CEST','Condição','Localização 1','Localização 2','Localização 3','Localização 4','Localização 5'
+    ];
+
+    const SHOPEE_OFFICIAL_HEADERS = [
+      'Categoria','Nome do Produto','Descrição do Produto','SKU Principal',
+      'Nome da Variação 1','Opção 1','Nome da Variação 2','Opção 2','Nome da Variação 3','Opção 3',
+      'Preço','Estoque','Imagem de capa','Peso (kg)','Altura (cm)','Largura (cm)','Comprimento (cm)','GTIN (EAN)','NCM','CEST'
+    ];
+
+    const ML_OFFICIAL_HEADERS = [
+      'Título','Código universal de produto','SKU','Categoria','Quantidade','Preço','Condição',
+      'Descrição','Fotos','Marca','Material','Cor',
+      'Nome da Variação 1','Valor da Variação 1','Nome da Variação 2','Valor da Variação 2','Nome da Variação 3','Valor da Variação 3',
+      'NCM','Peso do pacote (g)','Altura do pacote (cm)','Largura do pacote (cm)','Comprimento do pacote (cm)'
+    ];
+
+    const TIKTOK_SHOP_HEADERS = [
+      'Product Name','Category','Brand','Main Image','Variation 1 Name','Variation 1 Option',
+      'Variation 2 Name','Variation 2 Option','Variation 3 Name','Variation 3 Option',
+      'Seller SKU','Barcode','Price','Quantity','Package Weight (g)','Package Length (cm)',
+      'Package Width (cm)','Package Height (cm)','Description'
+    ];
+
+    const AMAZON_FLAT_HEADERS = [
+      'item_sku','external_product_id','external_product_id_type','feed_product_type','item_name',
+      'brand_name','manufacturer','product_description','bullet_point1','bullet_point2','bullet_point3',
+      'standard_price','quantity','main_image_url','parent_child','parent_sku','variation_theme',
+      'color_name','size_name','material_type','condition_type','item_weight_unit_of_measure','item_weight'
+    ];
+
+    const MAGALU_REF_HEADERS = [
+      'SKU','Titulo','Descricao','Categoria','Marca','Preco','Estoque','EAN','NCM',
+      'Variacao_1_Nome','Variacao_1_Valor','Variacao_2_Nome','Variacao_2_Valor','Variacao_3_Nome','Variacao_3_Valor',
+      'Imagem_Principal','Peso_g','Altura_cm','Largura_cm','Comprimento_cm'
+    ];
+
+    const SHEIN_REF_HEADERS = [
+      'SKC / SKU','Nome do Produto','Categoria','Marca','Cor / Variação 1','Variação 2','Variação 3',
+      'Preço','Estoque','Descrição','Imagem Principal','Peso (g)','Comprimento (cm)','Largura (cm)','Altura (cm)'
+    ];
+
+    const OPTIONAL_CHANNELS = [
+      { id: 'TikTok Shop', label: 'TikTok Shop', colorClass: 'bg-stone-900 hover:bg-stone-800 text-white', desc: 'Modelo de referência upload em massa (SKU, variações, peso em g, dimensões).' },
+      { id: 'Amazon', label: 'Amazon', colorClass: 'bg-slate-800 hover:bg-slate-900 text-amber-300', desc: 'Modelo de referência flat file (parent/child, SKU, atributos e peso).' },
+      { id: 'Magalu', label: 'Magalu', colorClass: 'bg-blue-600 hover:bg-blue-700 text-white', desc: 'Modelo de referência (SKU, título, variações, EAN/NCM e medidas).' },
+      { id: 'Shein', label: 'Shein', colorClass: 'bg-zinc-700 hover:bg-zinc-800 text-white', desc: 'Modelo de referência (SKU, variações, fotos, descrição e medidas).' }
+    ];
+
+    const CHANNEL_SCHEMAS = {
+      'Site': SITE_LUARY_HEADERS,
+      'Shopee': SHOPEE_OFFICIAL_HEADERS,
+      'Mercado Livre': ML_OFFICIAL_HEADERS,
+      'TikTok Shop': TIKTOK_SHOP_HEADERS,
+      'Amazon': AMAZON_FLAT_HEADERS,
+      'Magalu': MAGALU_REF_HEADERS,
+      'Shein': SHEIN_REF_HEADERS
+    };
+
+    const FORM_FIELDS = [
+      'ID_Produto','SKU_Base','SKU_Shopee','SKU_ML','Nome_Produto','Categoria_Principal','Foto_Principal',
+      'Marca','Material','Banho','URL_Amigavel',
+      'Nome_Variacao_1','Valor_Variacao_1','SKU_Variacao_1','GTIN_Variacao_1','Preco_Variacao_1',
+      'Nome_Variacao_2','Valor_Variacao_2','SKU_Variacao_2','GTIN_Variacao_2','Preco_Variacao_2',
+      'Nome_Variacao_3','Valor_Variacao_3','SKU_Variacao_3','GTIN_Variacao_3','Preco_Variacao_3',
+      'Descricao_Curta','Descricao_Completa','SEO_Titulo','Tags_Site','SEO_Descricao',
+      'Titulo_Shopee','Descricao_Shopee','Titulo_ML','Descricao_ML',
+      'Preco_Base','Preco_Shopee','Preco_ML','Estoque_Site','Estoque_Shopee','Estoque_ML',
+      'GTIN_EAN','NCM','CEST','Peso_Gramas','Altura_Cm','Largura_Cm','Comprimento_Cm',
+      'Origem_Mercadoria','Unidade_Comercial','CRT','CSOSN_CST','CFOP','Fornecedor_Doc','Status_Fiscal','Data_Validacao_Fiscal'
+    ];
+
+    const state = {
+      activeView: 'cadastro',
+      products: [],
+      baths: [],
+      supplies: [],
+      pricingParams: {},
+      pricingChannels: [
+        {
+          id: 'Site', name: 'Site',
+          comissao: 0, imposto: 6, taxaPagamento: 0, antecipacao: 0, ads: 0, difal: 0, cashback: 0, cupom: 0, fraudeMedia: 0, perdaMediaReembolso: 0, taxaDevolucao: 0,
+          taxaFixa: 0, freteMedia: 0, fulfillment: 0, mensalidade: 0, custoERP: 0, custoHub: 0, taxaAnuncio: 0
+        },
+        {
+          id: 'Shopee', name: 'Shopee',
+          comissao: 20, imposto: 6, taxaPagamento: 0, antecipacao: 0, ads: 5, difal: 0, cashback: 0, cupom: 0, fraudeMedia: 0, perdaMediaReembolso: 0, taxaDevolucao: 0,
+          taxaFixa: 4, freteMedia: 0, fulfillment: 0, mensalidade: 0, custoERP: 0, custoHub: 0, taxaAnuncio: 0
+        },
+        {
+          id: 'Mercado Livre', name: 'Mercado Livre',
+          comissao: 16, imposto: 6, taxaPagamento: 0, antecipacao: 0, ads: 5, difal: 0, cashback: 0, cupom: 0, fraudeMedia: 0, perdaMediaReembolso: 0, taxaDevolucao: 0,
+          taxaFixa: 6, freteMedia: 0, fulfillment: 0, mensalidade: 0, custoERP: 0, custoHub: 0, taxaAnuncio: 0
         }
+      ],
+      enabledOptionalChannels: {},
+      customChannels: [],
+      selectedIndex: -1,
+      search: '',
+      pendingImage: null,
+      activeExportChannel: null,
+      bathSupplyEditor: { kind: 'bath', id: null }
+    };
 
-        const {
-            publicProductImages,
-            normalizeSku,
-            isValidSku,
-            parseAttributes,
-            formatAttributes,
-            parseList,
-            variationSwatch
-        } = await loadHelperModules();
+    function createEmptyProduct() {
+      const obj = {};
+      FORM_FIELDS.forEach(f => obj[f] = '');
+      obj.Marca = 'Luary';
+      obj.Unidade_Comercial = 'UN';
+      obj.CRT = '4';
+      obj.Status_Fiscal = 'Aguardando validação fiscal';
+      return obj;
+    }
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCanlMwdfuD9gmVt62nJYYetj4K2-BfWEc",
-            authDomain: "luary-system.firebaseapp.com",
-            projectId: "luary-system",
-            storageBucket: "luary-system.firebasestorage.app",
-            messagingSenderId: "996287172742",
-            appId: "1:996287172742:web:4ff8c22a01cabe4015c107"
+    function slugify(text) {
+      return String(text || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
+    function escapeHtml(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function loadState() {
+      try {
+        const raw = window.localStorage ? localStorage.getItem(STORAGE_KEY) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.products) && parsed.products.length) {
+            state.products = parsed.products;
+            state.baths = Array.isArray(parsed.baths) ? parsed.baths : [];
+            state.supplies = Array.isArray(parsed.supplies) ? parsed.supplies : [];
+            state.pricingParams = parsed.pricingParams || {};
+            if (Array.isArray(parsed.pricingChannels) && parsed.pricingChannels.length) state.pricingChannels = parsed.pricingChannels;
+            state.enabledOptionalChannels = parsed.enabledOptionalChannels || {};
+            state.customChannels = Array.isArray(parsed.customChannels) ? parsed.customChannels : [];
+            state.selectedIndex = 0;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Falha ao ler localStorage:', e);
+      }
+      state.products = [createEmptyProduct()];
+      state.baths = [{ id: 'ouro18', nome: 'Ouro 18k', cotacaoMetal: 420, milesimos: 5, taxaServico: 1.5 }];
+      state.supplies = [{ id: 'saquinho', nome: 'Saquinho / Tag', custo: 1.2, peso: 1, somarAoBanho: false }];
+      state.selectedIndex = 0;
+    }
+
+    function saveState() {
+      const snapshot = {
+        products: state.products,
+        baths: state.baths,
+        supplies: state.supplies,
+        pricingParams: state.pricingParams,
+        pricingChannels: state.pricingChannels,
+        enabledOptionalChannels: state.enabledOptionalChannels,
+        customChannels: state.customChannels
+      };
+      try {
+        if (window.localStorage) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        }
+        document.getElementById('saveStatus').textContent = fbReady ? 'Salvo na nuvem (Firebase)' : 'Salvo localmente';
+      } catch (e) {
+        document.getElementById('saveStatus').textContent = fbReady ? 'Salvo na nuvem (Firebase)' : 'Modo prévia (memória)';
+      }
+
+      if (fbReady && fbDb) {
+        clearTimeout(fbSaveTimer);
+        fbSaveTimer = setTimeout(async () => {
+          try {
+            await fbDb.collection(CLOUD_DOC_PATH[0]).doc(CLOUD_DOC_PATH[1]).set({
+              ...snapshot,
+              updatedAt: new Date().toISOString()
+            });
+            document.getElementById('saveStatus').textContent = 'Salvo na nuvem (Firebase)';
+          } catch (err) {
+            console.warn('Erro ao salvar no Firebase:', err);
+            document.getElementById('saveStatus').textContent = 'Erro na nuvem (salvo local)';
+          }
+        }, 600);
+      }
+    }
+
+    async function loadFromCloud() {
+      if (!fbDb) return;
+      try {
+        const snap = await fbDb.collection(CLOUD_DOC_PATH[0]).doc(CLOUD_DOC_PATH[1]).get();
+        if (snap.exists) {
+          const data = snap.data() || {};
+          if (Array.isArray(data.products) && data.products.length) state.products = data.products;
+          if (Array.isArray(data.baths) && data.baths.length) state.baths = data.baths;
+          if (Array.isArray(data.supplies) && data.supplies.length) state.supplies = data.supplies;
+          if (data.pricingParams) state.pricingParams = data.pricingParams;
+          if (Array.isArray(data.pricingChannels) && data.pricingChannels.length) state.pricingChannels = data.pricingChannels;
+          if (data.enabledOptionalChannels) state.enabledOptionalChannels = data.enabledOptionalChannels;
+          if (Array.isArray(data.customChannels)) state.customChannels = data.customChannels;
+
+          state.selectedIndex = Math.min(Math.max(0, state.selectedIndex), state.products.length - 1);
+          renderCustomChannelButtons();
+          renderProductList();
+          loadProductIntoForm(state.selectedIndex);
+          if (state.activeView === 'pricing') renderPricingView();
+          document.getElementById('saveStatus').textContent = 'Sincronizado com Firebase';
+          showToast('Dados carregados do Firebase (luary-system).');
+        } else {
+          document.getElementById('saveStatus').textContent = 'Conectado (luary-system)';
+        }
+      } catch (err) {
+        console.warn('Erro ao ler Firebase:', err);
+        document.getElementById('saveStatus').textContent = 'Sem permissão em pricingConfig';
+      }
+    }
+
+    function mapStoreProductToForm(docId, p) {
+      const item = createEmptyProduct();
+      const vars = Array.isArray(p.variations) ? p.variations : [];
+      const v0 = vars[0] || {};
+      const v1 = vars[1] || {};
+      const v2 = vars[2] || {};
+      const imgs = Array.isArray(p.images) ? p.images : [];
+      const mainImg = p.image || p.photo || imgs[0] || '';
+
+      item.ID_Produto = String(p.id || docId || p.sku || '');
+      item.SKU_Base = String(p.sku || docId || '');
+      item.SKU_Shopee = String(p.skuShopee || p.sku || docId || '');
+      item.SKU_ML = String(p.skuMl || p.sku || docId || '');
+      item.Nome_Produto = String(p.name || p.title || '');
+      item.Categoria_Principal = String(p.category || (Array.isArray(p.categories) ? p.categories[0] : '') || '');
+      item.Foto_Principal = String(mainImg);
+      item.Marca = String(p.brand || 'Luary');
+      item.Material = String(p.material || '');
+      item.Banho = String(p.plating || p.bath || '');
+      item.URL_Amigavel = String(p.slug || slugify(item.Nome_Produto || item.SKU_Base));
+
+      item.Nome_Variacao_1 = String(v0.name || '');
+      item.Valor_Variacao_1 = String(v0.value || (Array.isArray(v0.options) ? v0.options.join('; ') : '') || '');
+      item.SKU_Variacao_1 = String(v0.sku || '');
+      item.GTIN_Variacao_1 = String(v0.gtin || v0.ean || '');
+      item.Preco_Variacao_1 = v0.price != null ? String(v0.price) : '';
+
+      item.Nome_Variacao_2 = String(v1.name || '');
+      item.Valor_Variacao_2 = String(v1.value || (Array.isArray(v1.options) ? v1.options.join('; ') : '') || '');
+      item.SKU_Variacao_2 = String(v1.sku || '');
+      item.GTIN_Variacao_2 = String(v1.gtin || v1.ean || '');
+      item.Preco_Variacao_2 = v1.price != null ? String(v1.price) : '';
+
+      item.Nome_Variacao_3 = String(v2.name || '');
+      item.Valor_Variacao_3 = String(v2.value || (Array.isArray(v2.options) ? v2.options.join('; ') : '') || '');
+      item.SKU_Variacao_3 = String(v2.sku || '');
+      item.GTIN_Variacao_3 = String(v2.gtin || v2.ean || '');
+      item.Preco_Variacao_3 = v2.price != null ? String(v2.price) : '';
+
+      item.Descricao_Curta = String(p.shortDescription || p.summary || '');
+      item.Descricao_Completa = String(p.description || '');
+      item.SEO_Titulo = String(p.seoTitle || item.Nome_Produto);
+      item.SEO_Descricao = String(p.seoDescription || item.Descricao_Curta);
+      item.Tags_Site = Array.isArray(p.tags) ? p.tags.join(', ') : String(p.tags || '');
+      item.Titulo_Shopee = String(p.titleShopee || item.Nome_Produto);
+      item.Descricao_Shopee = String(p.descriptionShopee || item.Descricao_Completa);
+      item.Titulo_ML = String(p.titleMl || item.Nome_Produto).slice(0, 60);
+      item.Descricao_ML = String(p.descriptionMl || item.Descricao_Completa);
+
+      item.Preco_Base = p.price != null ? String(p.price) : '';
+      item.Preco_Shopee = p.priceShopee != null ? String(p.priceShopee) : item.Preco_Base;
+      item.Preco_ML = p.priceMl != null ? String(p.priceMl) : item.Preco_Base;
+      item.Estoque_Site = p.stock != null ? String(p.stock) : '';
+      item.Estoque_Shopee = p.stockShopee != null ? String(p.stockShopee) : item.Estoque_Site;
+      item.Estoque_ML = p.stockMl != null ? String(p.stockMl) : item.Estoque_Site;
+
+      item.GTIN_EAN = String(p.gtin || p.ean || p.barcode || '');
+      item.NCM = String(p.ncm || '');
+      item.CEST = String(p.cest || '');
+      item.Peso_Gramas = p.weightGrams != null ? String(p.weightGrams) : (p.weightKg != null ? String(Number(p.weightKg) * 1000) : '');
+      item.Altura_Cm = p.heightCm != null ? String(p.heightCm) : '';
+      item.Largura_Cm = p.widthCm != null ? String(p.widthCm) : '';
+      item.Comprimento_Cm = p.lengthCm != null ? String(p.lengthCm) : '';
+      item.Origem_Mercadoria = String(p.origin || '');
+      item.Unidade_Comercial = String(p.unit || 'UN');
+      item.CRT = String(p.crt || '4');
+      item.CSOSN_CST = String(p.csosn || p.cst || '');
+      item.CFOP = String(p.cfop || '');
+      item.Fornecedor_Doc = String(p.supplierDoc || '');
+      item.Status_Fiscal = String(p.fiscalStatus || 'Aguardando validação fiscal');
+      item.Data_Validacao_Fiscal = String(p.fiscalValidatedAt || '');
+      return item;
+    }
+
+    async function pullProductsFromStore() {
+      if (typeof firebase === 'undefined') return showToast('Firebase não carregado.');
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        const db = firebase.firestore();
+        const snap = await db.collection('products').get();
+        if (snap.empty) return showToast('Nenhum produto encontrado em products no Firebase.');
+
+        const pulled = snap.docs.map(d => mapStoreProductToForm(d.id, d.data() || {}));
+        const bySku = new Map(state.products.filter(p => p.SKU_Base || p.ID_Produto).map(p => [String(p.SKU_Base || p.ID_Produto).toLowerCase(), p]));
+
+        pulled.forEach(item => {
+          const key = String(item.SKU_Base || item.ID_Produto || '').toLowerCase();
+          if (key && bySku.has(key)) {
+            const existing = bySku.get(key);
+            bySku.set(key, { ...item, ...Object.fromEntries(Object.entries(existing).filter(([, v]) => String(v || '').trim() !== '')) });
+          } else if (key) {
+            bySku.set(key, item);
+          } else {
+            bySku.set(`doc_${Math.random().toString(36).slice(2, 8)}`, item);
+          }
+        });
+
+        state.products = Array.from(bySku.values());
+        state.selectedIndex = 0;
+        loadProductIntoForm(0);
+        renderProductList();
+        saveState();
+        showToast(`${pulled.length} produto(s) puxado(s) do Firebase.`);
+      } catch (err) {
+        console.error('Erro ao puxar products:', err);
+        showToast('Não foi possível puxar os produtos do Firebase.');
+      }
+    }
+
+    function initFirebaseSync() {
+      if (typeof firebase === 'undefined') return;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        fbAuth.onAuthStateChanged(async (user) => {
+          const btn = document.getElementById('btnAdminAuth');
+          const logoutBtn = document.getElementById('btnAuthLogout');
+          if (user && user.email) {
+            fbReady = true;
+            btn.textContent = user.email.split('@')[0];
+            btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition';
+            logoutBtn.classList.remove('hidden');
+            await loadFromCloud();
+          } else {
+            fbReady = false;
+            btn.textContent = 'Entrar (Nuvem)';
+            btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition';
+            logoutBtn.classList.add('hidden');
+          }
+        });
+      } catch (err) {
+        console.warn('Firebase indisponível:', err);
+      }
+    }
+
+    function readFormData() {
+      const form = document.getElementById('unifiedForm');
+      const data = {};
+      FORM_FIELDS.forEach(f => {
+        const el = form.elements[f];
+        data[f] = el ? el.value : '';
+      });
+      return data;
+    }
+
+    function loadProductIntoForm(index) {
+      const p = state.products[index] || createEmptyProduct();
+      const form = document.getElementById('unifiedForm');
+      FORM_FIELDS.forEach(f => {
+        const el = form.elements[f];
+        if (el) el.value = p[f] ?? '';
+      });
+      document.getElementById('formHeading').textContent = p.Nome_Produto ? `Cadastro Único — ${p.Nome_Produto}` : 'Cadastro Único';
+      document.getElementById('imageFileNameLabel').textContent = p.Foto_Principal || 'Arraste ou clique para selecionar (nome preservado)';
+      updateMlCounter();
+    }
+
+    function updateMlCounter() {
+      const val = document.getElementById('unifiedForm').elements['Titulo_ML']?.value || '';
+      const el = document.getElementById('mlCounter');
+      el.textContent = `${val.length}/60`;
+      el.className = `text-[11px] font-semibold ${val.length > 60 ? 'text-rose-600' : 'text-stone-500'}`;
+    }
+
+    function renderProductList() {
+      const q = state.search.trim().toLowerCase();
+      const list = document.getElementById('productList');
+      const filtered = state.products
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => !q || Object.values(p).some(v => String(v || '').toLowerCase().includes(q)));
+
+      document.getElementById('productCount').textContent = state.products.length;
+      list.innerHTML = filtered.map(({ p, idx }) => {
+        const active = idx === state.selectedIndex;
+        return `
+          <button type="button" data-idx="${idx}" class="w-full text-left p-2.5 rounded-xl border transition ${active ? 'bg-amber-50 border-amber-400' : 'bg-stone-50/70 border-stone-200 hover:bg-stone-100'}">
+            <div class="text-xs font-bold text-stone-900 truncate">${escapeHtml(p.Nome_Produto || 'Sem nome')}</div>
+            <div class="text-[11px] text-stone-500 truncate">${escapeHtml(p.SKU_Base || p.ID_Produto || 'Sem SKU')}</div>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedIndex = Number(btn.dataset.idx);
+          loadProductIntoForm(state.selectedIndex);
+          renderProductList();
+        });
+      });
+    }
+
+    function renderCustomChannelButtons() {
+      const wrap = document.getElementById('customChannelButtons');
+      wrap.innerHTML = '';
+
+      OPTIONAL_CHANNELS.forEach(ch => {
+        if (!state.enabledOptionalChannels[ch.id]) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3 py-2 rounded-xl text-xs font-semibold transition ${ch.colorClass}`;
+        btn.textContent = ch.label;
+        btn.addEventListener('click', () => openChannelModal(ch.id));
+        wrap.appendChild(btn);
+      });
+
+      state.customChannels.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition';
+        btn.textContent = ch.name;
+        btn.addEventListener('click', () => openChannelModal(ch.name));
+        wrap.appendChild(btn);
+      });
+    }
+
+    function getSchemaForChannel(channel) {
+      if (CHANNEL_SCHEMAS[channel]) return CHANNEL_SCHEMAS[channel];
+      const custom = state.customChannels.find(c => c.name === channel);
+      if (custom?.template && CHANNEL_SCHEMAS[custom.template]) return CHANNEL_SCHEMAS[custom.template];
+      return ['SKU','Nome_Produto','Categoria_Principal','Variacao_1','Variacao_2','Variacao_3','Foto_Principal','Descricao_Curta','Descricao_Completa'];
+    }
+
+    function buildRowsForChannel(channel) {
+      const getVarPrice = (p, fallback) =>
+        p.Preco_Variacao_1 || p.Preco_Variacao_2 || p.Preco_Variacao_3 || fallback || '';
+
+      if (channel === 'Site') {
+        return state.products.map(p => ({
+          'Identificador URL': p.URL_Amigavel || slugify(p.Nome_Produto || p.SKU_Base),
+          'Nome': p.Nome_Produto || '',
+          'Categorias': p.Categoria_Principal || '',
+          'Nome da variação 1': p.Nome_Variacao_1 || '',
+          'Valor da variação 1': p.Valor_Variacao_1 || '',
+          'Nome da variação 2': p.Nome_Variacao_2 || '',
+          'Valor da variação 2': p.Valor_Variacao_2 || '',
+          'Nome da variação 3': p.Nome_Variacao_3 || '',
+          'Valor da variação 3': p.Valor_Variacao_3 || '',
+          'Preço': getVarPrice(p, p.Preco_Base),
+          'Preço promocional': '',
+          'Peso (kg)': p.Peso_Gramas ? (Number(p.Peso_Gramas) / 1000) : '',
+          'Altura (cm)': p.Altura_Cm || '',
+          'Largura (cm)': p.Largura_Cm || '',
+          'Comprimento (cm)': p.Comprimento_Cm || '',
+          'Estoque': p.Estoque_Site || '',
+          'SKU': p.SKU_Base || '',
+          'Código de barras': p.GTIN_EAN || '',
+          'Exibir na loja': 'SIM',
+          'Frete gratis': 'NÃO',
+          'Descrição': p.Descricao_Completa || p.Descricao_Curta || '',
+          'Tags': p.Tags_Site || '',
+          'Título para SEO': p.SEO_Titulo || '',
+          'Descrição para SEO': p.SEO_Descricao || '',
+          'Marca': p.Marca || 'Luary',
+          'Produto Físico': 'SIM',
+          'MPN': '', 'Sexo': '', 'Faixa etária': '', 'Custo': '',
+          'NCM': p.NCM || '', 'CEST': p.CEST || '', 'Condição': 'Novo',
+          'Localização 1': '', 'Localização 2': '', 'Localização 3': '', 'Localização 4': '', 'Localização 5': ''
+        }));
+      }
+
+      if (channel === 'Shopee') {
+        return state.products.map(p => ({
+          'Categoria': '',
+          'Nome do Produto': p.Titulo_Shopee || p.Nome_Produto || '',
+          'Descrição do Produto': p.Descricao_Shopee || p.Descricao_Completa || '',
+          'SKU Principal': p.SKU_Shopee || p.SKU_Base || '',
+          'Nome da Variação 1': p.Nome_Variacao_1 || '',
+          'Opção 1': p.Valor_Variacao_1 || '',
+          'Nome da Variação 2': p.Nome_Variacao_2 || '',
+          'Opção 2': p.Valor_Variacao_2 || '',
+          'Nome da Variação 3': p.Nome_Variacao_3 || '',
+          'Opção 3': p.Valor_Variacao_3 || '',
+          'Preço': getVarPrice(p, p.Preco_Shopee || p.Preco_Base),
+          'Estoque': p.Estoque_Shopee || p.Estoque_Site || '',
+          'Imagem de capa': p.Foto_Principal || '',
+          'Peso (kg)': p.Peso_Gramas ? (Number(p.Peso_Gramas) / 1000) : '',
+          'Altura (cm)': p.Altura_Cm || '',
+          'Largura (cm)': p.Largura_Cm || '',
+          'Comprimento (cm)': p.Comprimento_Cm || '',
+          'GTIN (EAN)': p.GTIN_EAN || '',
+          'NCM': p.NCM || '',
+          'CEST': p.CEST || ''
+        }));
+      }
+
+      if (channel === 'Mercado Livre') {
+        return state.products.map(p => ({
+          'Título': String(p.Titulo_ML || p.Nome_Produto || '').slice(0, 60),
+          'Código universal de produto': p.GTIN_EAN || '',
+          'SKU': p.SKU_ML || p.SKU_Base || '',
+          'Categoria': '',
+          'Quantidade': p.Estoque_ML || p.Estoque_Site || '',
+          'Preço': getVarPrice(p, p.Preco_ML || p.Preco_Base),
+          'Condição': 'Novo',
+          'Descrição': p.Descricao_ML || p.Descricao_Completa || '',
+          'Fotos': p.Foto_Principal || '',
+          'Marca': p.Marca || 'Luary',
+          'Material': [p.Material, p.Banho].filter(Boolean).join(' - '),
+          'Cor': p.Valor_Variacao_1 || p.Banho || '',
+          'Nome da Variação 1': p.Nome_Variacao_1 || '',
+          'Valor da Variação 1': p.Valor_Variacao_1 || '',
+          'Nome da Variação 2': p.Nome_Variacao_2 || '',
+          'Valor da Variação 2': p.Valor_Variacao_2 || '',
+          'Nome da Variação 3': p.Nome_Variacao_3 || '',
+          'Valor da Variação 3': p.Valor_Variacao_3 || '',
+          'NCM': p.NCM || '',
+          'Peso do pacote (g)': p.Peso_Gramas || '',
+          'Altura do pacote (cm)': p.Altura_Cm || '',
+          'Largura do pacote (cm)': p.Largura_Cm || '',
+          'Comprimento do pacote (cm)': p.Comprimento_Cm || ''
+        }));
+      }
+
+      if (channel === 'TikTok Shop') {
+        return state.products.map(p => ({
+          'Product Name': p.Titulo_Shopee || p.Nome_Produto || '',
+          'Category': '', 'Brand': p.Marca || 'Luary',
+          'Main Image': p.Foto_Principal || '',
+          'Variation 1 Name': p.Nome_Variacao_1 || '', 'Variation 1 Option': p.Valor_Variacao_1 || '',
+          'Variation 2 Name': p.Nome_Variacao_2 || '', 'Variation 2 Option': p.Valor_Variacao_2 || '',
+          'Variation 3 Name': p.Nome_Variacao_3 || '', 'Variation 3 Option': p.Valor_Variacao_3 || '',
+          'Seller SKU': p.SKU_Base || '', 'Barcode': p.GTIN_EAN || '',
+          'Price': getVarPrice(p, p.Preco_Shopee || p.Preco_Base),
+          'Quantity': p.Estoque_Shopee || p.Estoque_Site || '',
+          'Package Weight (g)': p.Peso_Gramas || '',
+          'Package Length (cm)': p.Comprimento_Cm || '',
+          'Package Width (cm)': p.Largura_Cm || '',
+          'Package Height (cm)': p.Altura_Cm || '',
+          'Description': p.Descricao_Completa || p.Descricao_Curta || ''
+        }));
+      }
+
+      if (channel === 'Amazon') {
+        return state.products.map(p => ({
+          'item_sku': p.SKU_Base || '', 'external_product_id': p.GTIN_EAN || '',
+          'external_product_id_type': p.GTIN_EAN ? 'EAN' : '',
+          'feed_product_type': p.Categoria_Principal || '',
+          'item_name': p.Nome_Produto || '', 'brand_name': p.Marca || 'Luary',
+          'manufacturer': p.Marca || 'Luary',
+          'product_description': p.Descricao_Completa || '',
+          'bullet_point1': p.Descricao_Curta || '',
+          'bullet_point2': [p.Material, p.Banho].filter(Boolean).join(' - '),
+          'bullet_point3': '', 'standard_price': getVarPrice(p, p.Preco_Base),
+          'quantity': p.Estoque_Site || '', 'main_image_url': p.Foto_Principal || '',
+          'parent_child': p.Nome_Variacao_1 ? 'parent' : '',
+          'parent_sku': p.Nome_Variacao_1 ? (p.SKU_Base || '') : '',
+          'variation_theme': p.Nome_Variacao_1 || '',
+          'color_name': p.Valor_Variacao_1 || '', 'size_name': p.Valor_Variacao_2 || '',
+          'material_type': p.Material || '', 'condition_type': 'New',
+          'item_weight_unit_of_measure': p.Peso_Gramas ? 'GR' : '',
+          'item_weight': p.Peso_Gramas || ''
+        }));
+      }
+
+      if (channel === 'Magalu') {
+        return state.products.map(p => ({
+          'SKU': String(p.SKU_Base || '').slice(0, 32),
+          'Titulo': String(p.Nome_Produto || '').slice(0, 100),
+          'Descricao': p.Descricao_Completa || '', 'Categoria': p.Categoria_Principal || '',
+          'Marca': p.Marca || 'Luary', 'Preco': getVarPrice(p, p.Preco_Base), 'Estoque': p.Estoque_Site || '',
+          'EAN': p.GTIN_EAN || '', 'NCM': p.NCM || '',
+          'Variacao_1_Nome': p.Nome_Variacao_1 || '', 'Variacao_1_Valor': p.Valor_Variacao_1 || '',
+          'Variacao_2_Nome': p.Nome_Variacao_2 || '', 'Variacao_2_Valor': p.Valor_Variacao_2 || '',
+          'Variacao_3_Nome': p.Nome_Variacao_3 || '', 'Variacao_3_Valor': p.Valor_Variacao_3 || '',
+          'Imagem_Principal': p.Foto_Principal || '', 'Peso_g': p.Peso_Gramas || '',
+          'Altura_cm': p.Altura_Cm || '', 'Largura_cm': p.Largura_Cm || '', 'Comprimento_cm': p.Comprimento_Cm || ''
+        }));
+      }
+
+      if (channel === 'Shein') {
+        return state.products.map(p => ({
+          'SKC / SKU': p.SKU_Base || '', 'Nome do Produto': p.Nome_Produto || '',
+          'Categoria': p.Categoria_Principal || '', 'Marca': p.Marca || 'Luary',
+          'Cor / Variação 1': p.Valor_Variacao_1 || '', 'Variação 2': p.Valor_Variacao_2 || '', 'Variação 3': p.Valor_Variacao_3 || '',
+          'Preço': getVarPrice(p, p.Preco_Base), 'Estoque': p.Estoque_Site || '',
+          'Descrição': p.Descricao_Completa || '', 'Imagem Principal': p.Foto_Principal || '',
+          'Peso (g)': p.Peso_Gramas || '', 'Comprimento (cm)': p.Comprimento_Cm || '',
+          'Largura (cm)': p.Largura_Cm || '', 'Altura (cm)': p.Altura_Cm || ''
+        }));
+      }
+
+      const custom = state.customChannels.find(c => c.name === channel);
+      if (custom?.template && CHANNEL_SCHEMAS[custom.template]) return buildRowsForChannel(custom.template);
+
+      return state.products.map(p => ({
+        'SKU': p.SKU_Base || '',
+        'Nome_Produto': p.Nome_Produto || '',
+        'Categoria_Principal': p.Categoria_Principal || '',
+        'Variacao_1': [p.Nome_Variacao_1, p.Valor_Variacao_1].filter(Boolean).join(': '),
+        'Variacao_2': [p.Nome_Variacao_2, p.Valor_Variacao_2].filter(Boolean).join(': '),
+        'Variacao_3': [p.Nome_Variacao_3, p.Valor_Variacao_3].filter(Boolean).join(': '),
+        'Foto_Principal': p.Foto_Principal || '',
+        'Descricao_Curta': p.Descricao_Curta || '',
+        'Descricao_Completa': p.Descricao_Completa || ''
+      }));
+    }
+
+    function openChannelModal(channel) {
+      state.activeExportChannel = channel;
+      const cols = getSchemaForChannel(channel);
+      const rows = buildRowsForChannel(channel);
+      document.getElementById('channelModalTitle').textContent = `Exportar — ${channel}`;
+      document.getElementById('channelModalInfo').textContent = `${cols.length} coluna(s) mapeada(s) para ${channel}.`;
+      document.getElementById('channelModalCount').textContent = `${rows.length} produto(s) prontos para exportação`;
+
+      const pendingNcm = state.products.filter(p => !String(p.NCM || '').trim()).length;
+      const pendingOrigin = state.products.filter(p => !String(p.Origem_Mercadoria || '').trim()).length;
+      const pendingFiscal = state.products.filter(p => p.Status_Fiscal !== 'Validado').length;
+      const warnEl = document.getElementById('channelFiscalWarning');
+      if (pendingNcm || pendingOrigin || pendingFiscal) {
+        warnEl.classList.remove('hidden');
+        warnEl.innerHTML = `<div class="font-bold">Aviso de Validação Fiscal</div><div class="mt-0.5">${pendingNcm} sem NCM • ${pendingOrigin} sem Origem • ${pendingFiscal} aguardando validação fiscal. Confirme com seu documento/contador antes de emitir NF-e.</div>`;
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      const first = rows[0] || {};
+      const pairs = cols.slice(0, 8).map(c => `<div><span class="font-semibold text-stone-800">${escapeHtml(c)}:</span> ${escapeHtml(first[c] || '—')}</div>`).join('');
+      document.getElementById('channelPreviewBox').innerHTML = `<div class="font-semibold text-stone-700 mb-1.5">Prévia das primeiras colunas (item 1)</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${pairs}</div>`;
+      document.getElementById('channelExportModal').classList.remove('hidden');
+    }
+
+    function downloadChannel(ext) {
+      const channel = state.activeExportChannel;
+      if (!channel) return;
+      const cols = getSchemaForChannel(channel);
+      const rows = buildRowsForChannel(channel);
+      const ws = XLSX.utils.json_to_sheet(rows, { header: cols });
+      const fileSlug = slugify(channel) || 'canal';
+
+      if (ext === 'xlsx') {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, fileSlug.slice(0, 31));
+        XLSX.writeFile(wb, `Luary_${fileSlug}.xlsx`);
+        showToast(`Planilha ${channel} (.XLSX) baixada.`);
+      } else {
+        const csvRaw = XLSX.utils.sheet_to_csv(ws, { FS: ';' });
+        const blob = new Blob(['\uFEFF' + csvRaw], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Luary_${fileSlug}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Planilha ${channel} (.CSV) baixada.`);
+      }
+    }
+
+    function renderManageChannelsModal() {
+      const optWrap = document.getElementById('optionalChannelsList');
+      const custWrap = document.getElementById('customChannelsList');
+
+      optWrap.innerHTML = OPTIONAL_CHANNELS.map(ch => {
+        const checked = !!state.enabledOptionalChannels[ch.id];
+        return `
+          <label class="flex items-start justify-between gap-3 p-3 rounded-xl border border-stone-200 hover:bg-stone-50 cursor-pointer">
+            <div>
+              <div class="text-sm font-semibold text-stone-900">${ch.label}</div>
+              <div class="text-[11px] text-stone-500">${ch.desc}</div>
+            </div>
+            <input type="checkbox" data-opt-channel="${ch.id}" ${checked ? 'checked' : ''} class="mt-1 h-4 w-4 accent-amber-700 rounded cursor-pointer" />
+          </label>
+        `;
+      }).join('');
+
+      optWrap.querySelectorAll('[data-opt-channel]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          state.enabledOptionalChannels[e.target.dataset.optChannel] = e.target.checked;
+          saveState();
+          renderCustomChannelButtons();
+        });
+      });
+
+      if (!state.customChannels.length) {
+        custWrap.innerHTML = `<div class="text-[11px] text-stone-400">Nenhum canal personalizado adicionado.</div>`;
+      } else {
+        custWrap.innerHTML = `<div class="text-[11px] font-semibold text-stone-600 mb-1">Canais Personalizados</div>` +
+          state.customChannels.map((ch, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+              <div><span class="font-semibold text-stone-800">${escapeHtml(ch.name)}</span> <span class="text-stone-400">(${escapeHtml(ch.template || 'Completo')})</span></div>
+              <button type="button" data-remove-custom="${idx}" class="text-rose-600 hover:text-rose-800 font-semibold">Remover</button>
+            </div>
+          `).join('');
+
+        custWrap.querySelectorAll('[data-remove-custom]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.customChannels.splice(Number(btn.dataset.removeCustom), 1);
+            saveState();
+            renderCustomChannelButtons();
+            renderManageChannelsModal();
+          });
+        });
+      }
+    }
+
+    function handleImageFile(file) {
+      if (!file) return;
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = String(e.target.result || '');
+        const base64 = dataUrl.split(',')[1] || '';
+        state.pendingImage = { fileName: file.name, baseName, mimeType: file.type || 'image/jpeg', base64, dataUrl };
+        document.getElementById('imagePreview').src = dataUrl;
+        document.getElementById('imageFileNameLabel').textContent = file.name;
+
+        const form = document.getElementById('unifiedForm');
+        form.elements['Foto_Principal'].value = file.name;
+        form.elements['ID_Produto'].value = baseName;
+        form.elements['SKU_Base'].value = baseName;
+        form.elements['SKU_Shopee'].value = baseName;
+        form.elements['SKU_ML'].value = baseName;
+        showToast(`Imagem "${file.name}" vinculada (ID e SKU = ${baseName}).`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function callGeminiVision(payload) {
+      const customKey = document.getElementById('geminiApiKey').value.trim();
+      const apiKey = customKey || '';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const delays = [1000, 2000, 4000];
+      for (let i = 0; i <= delays.length; i++) {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.status === 429 && i < delays.length) {
+          await new Promise(r => setTimeout(r, delays[i]));
+          continue;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+      throw new Error('Limite de requisições excedido');
+    }
+
+    async function analyzeCurrentImage() {
+      const form = document.getElementById('unifiedForm');
+      const img = state.pendingImage;
+      const baseName = img?.baseName || slugify(form.elements['SKU_Base'].value || form.elements['ID_Produto'].value || 'produto-luary');
+      const statusEl = document.getElementById('aiStatus');
+
+      if (!img?.base64) {
+        form.elements['ID_Produto'].value = form.elements['ID_Produto'].value || baseName;
+        form.elements['SKU_Base'].value = form.elements['SKU_Base'].value || baseName;
+        form.elements['SKU_Shopee'].value = form.elements['SKU_Shopee'].value || baseName;
+        form.elements['SKU_ML'].value = form.elements['SKU_ML'].value || baseName;
+        form.elements['URL_Amigavel'].value = form.elements['URL_Amigavel'].value || slugify(baseName);
+        showToast('Envie uma imagem para análise IA completa.');
+        return;
+      }
+
+      statusEl.textContent = 'Analisando...';
+      try {
+        const colorRules = (document.getElementById('aiColorRules')?.value || 'Folheado a Ouro, Folheado no Níquel, Folheado a Prata').trim();
+        const currentVars = [
+          form.elements['Banho']?.value ? `Banho: ${form.elements['Banho'].value}` : '',
+          form.elements['Valor_Variacao_1']?.value ? `Var1: ${form.elements['Valor_Variacao_1'].value}` : '',
+          form.elements['Valor_Variacao_2']?.value ? `Var2: ${form.elements['Valor_Variacao_2'].value}` : '',
+          form.elements['Valor_Variacao_3']?.value ? `Var3: ${form.elements['Valor_Variacao_3'].value}` : ''
+        ].filter(Boolean).join(' | ');
+
+        const payload = {
+          contents: [{
+            parts: [
+              { text: `Analise a imagem do produto (semijoia/acessório Luary) e retorne APENAS JSON válido com as chaves: Nome_Produto, Categoria_Principal, Material, Banho, Descricao_Curta, Descricao_Completa, SEO_Titulo, SEO_Descricao, Tags_Site, Titulo_Shopee, Descricao_Shopee, Titulo_ML (até 60 chars), Descricao_ML, Nome_Variacao_1, Valor_Variacao_1, Nome_Variacao_2, Valor_Variacao_2, Nome_Variacao_3, Valor_Variacao_3. REGRAS DE COR/BANHO: Use exclusivamente esta nomenclatura quando citar acabamento/cor: ${colorRules}. Nunca use "prateado" ou "dourado" genérico se houver opção equivalente acima. ${currentVars ? `Priorize os dados já informados no cadastro: ${currentVars}.` : ''} Não invente NCM, CEST, GTIN, preço ou estoque.` },
+              { inlineData: { mimeType: img.mimeType, data: img.base64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json' }
         };
 
-        const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+        const data = await callGeminiVision(payload);
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const ai = JSON.parse(rawText.replace(/```json|```/g, '').trim());
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        form.elements['ID_Produto'].value = baseName;
+        form.elements['SKU_Base'].value = baseName;
+        form.elements['SKU_Shopee'].value = baseName;
+        form.elements['SKU_ML'].value = baseName;
+        form.elements['Foto_Principal'].value = img.fileName;
 
-        const loginScreen = document.getElementById('login-screen');
-        const adminPanel = document.getElementById('admin-panel');
-        const loginForm = document.getElementById('login-form');
-        const loginError = document.getElementById('login-error');
-        const logoutBtn = document.getElementById('logout-btn');
-        const userEmailDisplay = document.getElementById('user-email-display');
-        const feedbackEl = document.getElementById('admin-feedback');
-
-        const productForm = document.getElementById('product-form');
-        const submitBtn = document.getElementById('submit-btn');
-        const metricProductsCount = document.getElementById('metric-products-count');
-        const productsTableBody = document.getElementById('products-table-body');
-        const editingDocIdInput = document.getElementById('editing-doc-id');
-        const formTitle = document.getElementById('form-title');
-        const cancelEditBtn = document.getElementById('cancel-edit-btn');
-
-        let productsCache = [];
-        let categoriesCache = [];
-        let typesCache = [];
-        let pendingDeleteId = null;
-
-        function showFeedback(message, type = 'info') {
-            feedbackEl.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-900');
-            if (type === 'error') {
-                feedbackEl.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
-            } else if (type === 'success') {
-                feedbackEl.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
-            } else {
-                feedbackEl.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-900');
-            }
-            feedbackEl.textContent = message;
-        }
-
-        const numOrNull = (id) => {
-            const v = document.getElementById(id).value;
-            if (v === '') return null;
-            const n = Number(v);
-            return Number.isFinite(n) && n >= 0 ? n : null;
+        const map = {
+          Nome_Produto: ai.Nome_Produto || `Produto Luary ${baseName}`,
+          Categoria_Principal: ai.Categoria_Principal || 'Semijoias',
+          Material: ai.Material || 'Metal',
+          Banho: ai.Banho || '',
+          URL_Amigavel: slugify(ai.Nome_Produto || baseName),
+          Descricao_Curta: ai.Descricao_Curta || '',
+          Descricao_Completa: ai.Descricao_Completa || '',
+          SEO_Titulo: ai.SEO_Titulo || ai.Nome_Produto || '',
+          SEO_Descricao: ai.SEO_Descricao || ai.Descricao_Curta || '',
+          Tags_Site: ai.Tags_Site || '',
+          Titulo_Shopee: ai.Titulo_Shopee || ai.Nome_Produto || '',
+          Descricao_Shopee: ai.Descricao_Shopee || ai.Descricao_Completa || '',
+          Titulo_ML: String(ai.Titulo_ML || ai.Nome_Produto || '').slice(0, 60),
+          Descricao_ML: ai.Descricao_ML || ai.Descricao_Completa || '',
+          Nome_Variacao_1: ai.Nome_Variacao_1 || '',
+          Valor_Variacao_1: ai.Valor_Variacao_1 || '',
+          Nome_Variacao_2: ai.Nome_Variacao_2 || '',
+          Valor_Variacao_2: ai.Valor_Variacao_2 || '',
+          Nome_Variacao_3: ai.Nome_Variacao_3 || '',
+          Valor_Variacao_3: ai.Valor_Variacao_3 || ''
         };
-        const setNum = (id, v) => {
-            document.getElementById(id).value = v === null || v === undefined ? '' : v;
+        Object.entries(map).forEach(([k, v]) => {
+          if (form.elements[k]) form.elements[k].value = v;
+        });
+
+        updateMlCounter();
+        statusEl.textContent = 'Preenchido';
+        showToast('Campos preenchidos pela análise da imagem.');
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Erro IA';
+        showToast('Falha na IA. Verifique a API Key ou tente novamente.');
+      }
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copiado para a área de transferência.');
+      } catch (e) {
+        showToast('Não foi possível copiar.');
+      }
+    }
+
+    function setActiveView(view) {
+      state.activeView = view;
+      const isPricing = view === 'pricing';
+      document.getElementById('unifiedForm').classList.toggle('hidden', isPricing);
+      document.getElementById('pricingView').classList.toggle('hidden', !isPricing);
+      document.getElementById('btnTabCadastro').className = !isPricing
+        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-900 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700';
+      document.getElementById('btnTabPrecificacao').className = isPricing
+        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-700 text-white'
+        : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700';
+      if (isPricing) renderPricingView();
+    }
+
+    function computePricingForProduct(prod, params) {
+      const custoBase = Number(params.custoBase || 0);
+      const pesoBase = Number(params.pesoBase || 0);
+      const margemTipo = params.margemTipo === 'valor' ? 'valor' : 'perc';
+      const margemAlvo = Number(params.margemPct ?? 50);
+      const bath = state.baths.find(b => b.id === params.banhoId);
+      const bathPerGram = bath ? ((Number(bath.cotacaoMetal || 0) / 1000) * Number(bath.milesimos || 0)) + Number(bath.taxaServico || 0) : 0;
+
+      const selectedSupplies = (params.supplyIds || []).map(id => state.supplies.find(s => s.id === id)).filter(Boolean);
+      const suppliesCost = selectedSupplies.reduce((acc, s) => acc + Number(s.custo || 0), 0);
+      const suppliesWeightTotal = selectedSupplies.reduce((acc, s) => acc + Number(s.peso || 0), 0);
+      const extraBathWeight = selectedSupplies.filter(s => s.somarAoBanho).reduce((acc, s) => acc + Number(s.peso || 0), 0);
+      const totalWeight = pesoBase + suppliesWeightTotal;
+
+      const bathTotal = (pesoBase + extraBathWeight) * bathPerGram;
+      const productionCost = custoBase + bathTotal + suppliesCost;
+
+      const channels = state.pricingChannels.map(ch => {
+        const percTaxas = (
+          Number(ch.comissao || 0) + Number(ch.imposto || 0) + Number(ch.ads || 0) +
+          Number(ch.difal || 0) + Number(ch.cashback || 0) + Number(ch.cupom || 0) +
+          Number(ch.taxaPagamento || 0) + Number(ch.antecipacao || 0) +
+          Number(ch.fraudeMedia || 0) + Number(ch.perdaMediaReembolso || 0) +
+          Number(ch.taxaDevolucao || 0)
+        ) / 100;
+
+        const custosFixos = (
+          Number(ch.taxaFixa || 0) + Number(ch.freteMedia || 0) + Number(ch.fulfillment || 0) +
+          Number(ch.mensalidade || 0) + Number(ch.custoERP || 0) + Number(ch.custoHub || 0) +
+          Number(ch.taxaAnuncio || 0)
+        );
+
+        let price = 0;
+        let profit = 0;
+
+        if (margemTipo === 'valor') {
+          const divisor = 1 - percTaxas;
+          price = divisor > 0 ? (productionCost + custosFixos + margemAlvo) / divisor : 0;
+          profit = margemAlvo;
+        } else {
+          const divisor = 1 - percTaxas - (margemAlvo / 100);
+          price = divisor > 0 ? (productionCost + custosFixos) / divisor : 0;
+          profit = price * (margemAlvo / 100);
+        }
+
+        return { ...ch, percTaxas: percTaxas * 100, custosFixos, price: Number(price.toFixed(2)), profit: Number(profit.toFixed(2)) };
+      });
+
+      return { bathPerGram, bathTotal, suppliesCost, totalWeight, productionCost, channels };
+    }
+
+    function renderPricingView() {
+      const select = document.getElementById('pricingProductSelect');
+      select.innerHTML = state.products.map((p, i) => `<option value="${i}" ${i === state.selectedIndex ? 'selected' : ''}>${escapeHtml(p.SKU_Base || p.ID_Produto || `Item ${i + 1}`)} — ${escapeHtml(p.Nome_Produto || 'Sem nome')}</option>`).join('');
+
+      const prod = state.products[state.selectedIndex] || createEmptyProduct();
+      const key = prod.SKU_Base || prod.ID_Produto || String(state.selectedIndex);
+      const saved = state.pricingParams[key] || {};
+      const params = {
+        custoBase: saved.custoBase ?? (Number(prod.Preco_Base) || 0),
+        pesoBase: saved.pesoBase ?? (Number(prod.Peso_Gramas) || 0),
+        margemTipo: saved.margemTipo === 'valor' ? 'valor' : 'perc',
+        margemPct: saved.margemPct ?? 50,
+        banhoId: saved.banhoId ?? (state.baths[0]?.id || ''),
+        supplyIds: Array.isArray(saved.supplyIds) ? saved.supplyIds : state.supplies.map(s => s.id)
+      };
+
+      document.getElementById('prCustoBase').value = params.custoBase;
+      document.getElementById('prPesoBase').value = params.pesoBase;
+      document.getElementById('prMargemTipo').value = params.margemTipo;
+      document.getElementById('prMargemLabel').textContent = params.margemTipo === 'valor' ? 'Margem Alvo (R$)' : 'Margem Alvo (%)';
+      document.getElementById('prMargemPct').step = params.margemTipo === 'valor' ? '0.01' : '0.1';
+      document.getElementById('prMargemPct').value = params.margemPct;
+
+      const banhoSel = document.getElementById('prBanhoSelect');
+      banhoSel.innerHTML = `<option value="">Sem banho</option>` + state.baths.map(b => `<option value="${b.id}" ${b.id === params.banhoId ? 'selected' : ''}>${escapeHtml(b.nome)}</option>`).join('');
+
+      document.getElementById('pricingBathsList').innerHTML = state.baths.map(b => {
+        const g = ((Number(b.cotacaoMetal || 0) / 1000) * Number(b.milesimos || 0)) + Number(b.taxaServico || 0);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200">
+            <span class="truncate">${escapeHtml(b.nome)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold">R$ ${g.toFixed(2)}/g</span>
+              <button type="button" data-edit-bath="${b.id}" class="text-[11px] text-amber-800 font-semibold hover:underline">Editar</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="text-[11px] text-stone-400">Nenhum banho cadastrado.</div>';
+
+      document.getElementById('pricingSuppliesList').innerHTML = state.supplies.map(s => {
+        const checked = params.supplyIds.includes(s.id);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200">
+            <label class="flex items-center gap-2 min-w-0 cursor-pointer">
+              <input type="checkbox" data-supply="${s.id}" ${checked ? 'checked' : ''} class="h-3.5 w-3.5 accent-amber-700 rounded cursor-pointer" />
+              <span class="truncate">${escapeHtml(s.nome)}</span>
+            </label>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold">R$ ${Number(s.custo || 0).toFixed(2)}</span>
+              <button type="button" data-edit-supply="${s.id}" class="text-[11px] text-amber-800 font-semibold hover:underline">Editar</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="text-[11px] text-stone-400">Nenhum insumo cadastrado.</div>';
+
+      document.querySelectorAll('[data-supply]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const prodNow = state.products[state.selectedIndex] || createEmptyProduct();
+          const pKey = prodNow.SKU_Base || prodNow.ID_Produto || String(state.selectedIndex);
+          const prev = state.pricingParams[pKey] || {};
+          const checkedIds = Array.from(document.querySelectorAll('[data-supply]:checked')).map(el => el.dataset.supply);
+          state.pricingParams[pKey] = {
+            ...prev,
+            custoBase: Number(document.getElementById('prCustoBase').value) || 0,
+            pesoBase: Number(document.getElementById('prPesoBase').value) || 0,
+            margemTipo: document.getElementById('prMargemTipo').value === 'valor' ? 'valor' : 'perc',
+            margemPct: Number(document.getElementById('prMargemPct').value) || 0,
+            banhoId: document.getElementById('prBanhoSelect').value,
+            supplyIds: checkedIds
+          };
+          saveState();
+          renderPricingView();
+        });
+      });
+
+      document.querySelectorAll('[data-edit-bath]').forEach(btn => {
+        btn.addEventListener('click', () => openBathSupplyModal('bath', btn.dataset.editBath));
+      });
+      document.querySelectorAll('[data-edit-supply]').forEach(btn => {
+        btn.addEventListener('click', () => openBathSupplyModal('supply', btn.dataset.editSupply));
+      });
+
+      const calc = computePricingForProduct(prod, params);
+      document.getElementById('prBathPerGram').textContent = `R$ ${calc.bathPerGram.toFixed(2)}`;
+      document.getElementById('prBathTotal').textContent = `R$ ${calc.bathTotal.toFixed(2)}`;
+      document.getElementById('prSuppliesTotal').textContent = `R$ ${calc.suppliesCost.toFixed(2)}`;
+      document.getElementById('prTotalWeight').textContent = `${calc.totalWeight.toFixed(2)} g`;
+      document.getElementById('prProductionCost').textContent = `R$ ${calc.productionCost.toFixed(2)}`;
+
+      document.getElementById('pricingChannelsGrid').innerHTML = calc.channels.map((ch, idx) => `
+        <div class="rounded-2xl border border-stone-200 p-4 space-y-2.5 bg-white">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-bold text-stone-900">${escapeHtml(ch.name)}</div>
+            <div class="text-lg font-black text-emerald-700">R$ ${ch.price.toFixed(2)}</div>
+          </div>
+          <div class="text-[11px] text-stone-500">Lucro estimado: <span class="font-semibold text-stone-800">R$ ${ch.profit.toFixed(2)}</span> • Taxas: ${ch.percTaxas.toFixed(1)}% • Fixos: R$ ${ch.custosFixos.toFixed(2)}</div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div><label class="block text-[10px] text-stone-500">Comissão %</label><input data-ch-idx="${idx}" data-ch-field="comissao" type="number" step="0.1" value="${ch.comissao || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[10px] text-stone-500">Imposto %</label><input data-ch-idx="${idx}" data-ch-field="imposto" type="number" step="0.1" value="${ch.imposto || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[10px] text-stone-500">ADS %</label><input data-ch-idx="${idx}" data-ch-field="ads" type="number" step="0.1" value="${ch.ads || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[10px] text-stone-500">Taxa Fixa R$</label><input data-ch-idx="${idx}" data-ch-field="taxaFixa" type="number" step="0.01" value="${ch.taxaFixa || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[10px] text-stone-500">Frete Médio R$</label><input data-ch-idx="${idx}" data-ch-field="freteMedia" type="number" step="0.01" value="${ch.freteMedia || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+            <div><label class="block text-[10px] text-stone-500">Fulfill./Emb. R$</label><input data-ch-idx="${idx}" data-ch-field="fulfillment" type="number" step="0.01" value="${ch.fulfillment || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+          </div>
+          <details class="pt-1">
+            <summary class="text-[11px] font-semibold text-amber-800 cursor-pointer select-none">Mais taxas (pagamento, DIFAL, ERP, devolução...)</summary>
+            <div class="grid grid-cols-3 gap-2 pt-2">
+              <div><label class="block text-[10px] text-stone-500">Tx. Pag. %</label><input data-ch-idx="${idx}" data-ch-field="taxaPagamento" type="number" step="0.1" value="${ch.taxaPagamento || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Antecip. %</label><input data-ch-idx="${idx}" data-ch-field="antecipacao" type="number" step="0.1" value="${ch.antecipacao || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">DIFAL %</label><input data-ch-idx="${idx}" data-ch-field="difal" type="number" step="0.1" value="${ch.difal || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Cashback %</label><input data-ch-idx="${idx}" data-ch-field="cashback" type="number" step="0.1" value="${ch.cashback || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Cupom %</label><input data-ch-idx="${idx}" data-ch-field="cupom" type="number" step="0.1" value="${ch.cupom || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Fraude %</label><input data-ch-idx="${idx}" data-ch-field="fraudeMedia" type="number" step="0.1" value="${ch.fraudeMedia || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Reemb. %</label><input data-ch-idx="${idx}" data-ch-field="perdaMediaReembolso" type="number" step="0.1" value="${ch.perdaMediaReembolso || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Devol. %</label><input data-ch-idx="${idx}" data-ch-field="taxaDevolucao" type="number" step="0.1" value="${ch.taxaDevolucao || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Mensal. R$</label><input data-ch-idx="${idx}" data-ch-field="mensalidade" type="number" step="0.01" value="${ch.mensalidade || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">ERP R$</label><input data-ch-idx="${idx}" data-ch-field="custoERP" type="number" step="0.01" value="${ch.custoERP || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Hub R$</label><input data-ch-idx="${idx}" data-ch-field="custoHub" type="number" step="0.01" value="${ch.custoHub || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+              <div><label class="block text-[10px] text-stone-500">Tx. Anún. R$</label><input data-ch-idx="${idx}" data-ch-field="taxaAnuncio" type="number" step="0.01" value="${ch.taxaAnuncio || 0}" class="w-full px-2 py-1 rounded-lg text-xs bg-stone-50 border border-stone-200" /></div>
+            </div>
+          </details>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-ch-idx]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const i = Number(e.target.dataset.chIdx);
+          const f = e.target.dataset.chField;
+          state.pricingChannels[i][f] = Number(e.target.value) || 0;
+          saveState();
+          renderPricingView();
+        });
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('btnTabCadastro').addEventListener('click', () => setActiveView('cadastro'));
+      document.getElementById('btnTabPrecificacao').addEventListener('click', () => setActiveView('pricing'));
+
+      document.getElementById('searchProducts').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderProductList();
+      });
+
+      document.getElementById('btnNewProduct').addEventListener('click', () => {
+        state.products.unshift(createEmptyProduct());
+        state.selectedIndex = 0;
+        state.pendingImage = null;
+        document.getElementById('imagePreview').src = 'https://placehold.co/96x96/F5F5F4/78716C?text=IMG';
+        loadProductIntoForm(0);
+        renderProductList();
+        saveState();
+        showToast('Novo produto criado.');
+      });
+
+      document.getElementById('btnSaveProduct').addEventListener('click', () => {
+        const data = readFormData();
+        if (state.selectedIndex < 0) state.selectedIndex = 0;
+        state.products[state.selectedIndex] = data;
+        saveState();
+        renderProductList();
+        showToast('Produto salvo.');
+      });
+
+      document.getElementById('btnDuplicateProduct').addEventListener('click', () => {
+        const copy = { ...readFormData() };
+        const suffix = `_${state.products.length + 1}`;
+        copy.ID_Produto = (copy.ID_Produto || 'ITEM') + suffix;
+        copy.SKU_Base = (copy.SKU_Base || 'SKU') + suffix;
+        copy.SKU_Shopee = copy.SKU_Base;
+        copy.SKU_ML = copy.SKU_Base;
+        state.products.unshift(copy);
+        state.selectedIndex = 0;
+        loadProductIntoForm(0);
+        renderProductList();
+        saveState();
+        showToast('Produto duplicado.');
+      });
+
+      document.getElementById('btnDeleteProduct').addEventListener('click', () => {
+        if (state.products.length <= 1) {
+          state.products = [createEmptyProduct()];
+          state.selectedIndex = 0;
+        } else {
+          state.products.splice(state.selectedIndex, 1);
+          state.selectedIndex = Math.max(0, Math.min(state.selectedIndex, state.products.length - 1));
+        }
+        loadProductIntoForm(state.selectedIndex);
+        renderProductList();
+        saveState();
+        showToast('Produto excluído.');
+      });
+
+      document.getElementById('btnCopyAll').addEventListener('click', () => {
+        const d = readFormData();
+        const text = FORM_FIELDS.map(k => `${k}: ${d[k] || ''}`).join('\n');
+        copyText(text);
+      });
+
+      document.querySelectorAll('[data-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const field = btn.dataset.copy;
+          copyText(document.getElementById('unifiedForm').elements[field]?.value || '');
+        });
+      });
+
+      document.getElementById('unifiedForm').elements['Titulo_ML'].addEventListener('input', updateMlCounter);
+
+      const dropZone = document.getElementById('dropZone');
+      const imageInput = document.getElementById('imageInput');
+      dropZone.addEventListener('click', () => imageInput.click());
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-amber-500'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-amber-500'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-amber-500');
+        if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+      });
+      imageInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleImageFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnAnalyzeImage').addEventListener('click', analyzeCurrentImage);
+
+      document.getElementById('btnExportSite').addEventListener('click', () => openChannelModal('Site'));
+      document.getElementById('btnExportShopee').addEventListener('click', () => openChannelModal('Shopee'));
+      document.getElementById('btnExportML').addEventListener('click', () => openChannelModal('Mercado Livre'));
+
+      document.getElementById('btnExportAll').addEventListener('click', () => {
+        const wb = XLSX.utils.book_new();
+        const allChannels = ['Site', 'Shopee', 'Mercado Livre'];
+        OPTIONAL_CHANNELS.forEach(ch => { if (state.enabledOptionalChannels[ch.id]) allChannels.push(ch.id); });
+        state.customChannels.forEach(ch => allChannels.push(ch.name));
+
+        allChannels.forEach(ch => {
+          const cols = getSchemaForChannel(ch);
+          const rows = buildRowsForChannel(ch);
+          const ws = XLSX.utils.json_to_sheet(rows, { header: cols });
+          XLSX.utils.book_append_sheet(wb, ws, (slugify(ch) || 'canal').slice(0, 31));
+        });
+
+        XLSX.writeFile(wb, `Luary_Todos_Canais_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast(`Workbook com ${allChannels.length} aba(s) baixado.`);
+      });
+
+      document.getElementById('btnCloseChannelModal').addEventListener('click', () => document.getElementById('channelExportModal').classList.add('hidden'));
+      document.getElementById('btnDownloadChannelXlsx').addEventListener('click', () => downloadChannel('xlsx'));
+      document.getElementById('btnDownloadChannelCsv').addEventListener('click', () => downloadChannel('csv'));
+
+      document.getElementById('btnAddChannel').addEventListener('click', () => document.getElementById('addChannelModal').classList.remove('hidden'));
+      document.getElementById('btnCloseAddChannelModal').addEventListener('click', () => document.getElementById('addChannelModal').classList.add('hidden'));
+      document.getElementById('btnCancelAddChannel').addEventListener('click', () => document.getElementById('addChannelModal').classList.add('hidden'));
+      document.getElementById('btnSaveNewChannel').addEventListener('click', () => {
+        const name = document.getElementById('newChannelName').value.trim();
+        const template = document.getElementById('newChannelTemplate').value;
+        if (!name) return showToast('Informe o nome do canal.');
+        state.customChannels.push({ name, template });
+        document.getElementById('newChannelName').value = '';
+        document.getElementById('addChannelModal').classList.add('hidden');
+        saveState();
+        renderCustomChannelButtons();
+        showToast(`Canal "${name}" adicionado.`);
+      });
+
+      document.getElementById('btnManageChannels').addEventListener('click', () => {
+        renderManageChannelsModal();
+        document.getElementById('manageChannelsModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseManageChannelsModal').addEventListener('click', () => document.getElementById('manageChannelsModal').classList.add('hidden'));
+      document.getElementById('btnDoneManageChannels').addEventListener('click', () => document.getElementById('manageChannelsModal').classList.add('hidden'));
+
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            if (!rows.length) return showToast('Planilha vazia.');
+            state.products = rows.map(r => {
+              const p = createEmptyProduct();
+              p.ID_Produto = r.ID_Produto || r.SKU || r['SKU Principal'] || '';
+              p.SKU_Base = r.SKU_Base || r.SKU || r['SKU Principal'] || p.ID_Produto;
+              p.Nome_Produto = r.Nome_Produto || r.Nome || r['Nome do Produto'] || r['Título'] || '';
+              p.Categoria_Principal = r.Categoria_Principal || r.Categorias || r.Categoria || '';
+              p.Foto_Principal = r.Foto_Principal || r['Imagem de capa'] || r.Fotos || '';
+              p.Descricao_Completa = r.Descricao_Completa || r['Descrição'] || r['Descrição do Produto'] || '';
+              p.Preco_Base = r.Preco_Base || r['Preço'] || '';
+              p.Estoque_Site = r.Estoque_Site || r.Estoque || r.Quantidade || '';
+              return p;
+            });
+            state.selectedIndex = 0;
+            loadProductIntoForm(0);
+            renderProductList();
+            saveState();
+            showToast(`${state.products.length} produto(s) importado(s).`);
+          } catch (err) {
+            showToast('Erro ao importar planilha.');
+          }
         };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
 
-        function fillCategorySelect(selected) {
-            const sel = document.getElementById('prod-category');
-            const names = [...categoriesCache]
-                .filter(c => c.active !== false)
-                .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR'))
-                .map(c => String(c.name));
-            const known = new Set(names.map(n => n.trim().toUpperCase()));
-            const extra = [...new Set(productsCache.map(p => String(p.category || '').trim()).filter(c => c && !known.has(c.toUpperCase())))];
-            const keep = selected !== undefined ? selected : sel.value;
-            if (keep && !known.has(String(keep).trim().toUpperCase()) && !extra.includes(keep)) extra.push(keep);
-            sel.innerHTML = '<option value="">Selecione…</option>'
-                + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
-                + extra.map(n => `<option value="${esc(n)}">${esc(n)} (não cadastrada)</option>`).join('');
-            sel.value = keep || '';
-        }
+      document.getElementById('btnBackupJson').addEventListener('click', () => {
+        const payload = {
+          products: state.products,
+          baths: state.baths,
+          supplies: state.supplies,
+          pricingParams: state.pricingParams,
+          pricingChannels: state.pricingChannels,
+          enabledOptionalChannels: state.enabledOptionalChannels,
+          customChannels: state.customChannels,
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Luary_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON baixado.');
+      });
 
-        async function loadCategories() {
-            try {
-                categoriesCache = (await getDocs(collection(db, 'categories'))).docs.map(d => ({ id: d.id, ...d.data() }));
-            } catch (e) {
-                console.error('Categorias:', e);
-                categoriesCache = [];
-            }
-            fillCategorySelect();
-        }
+      document.getElementById('btnPullFirebaseProducts').addEventListener('click', pullProductsFromStore);
 
-        function renderVariationPicker(current = {}) {
-            const box = document.getElementById('prod-variations');
-            const groups = new Map();
-            typesCache.filter(t => t.active !== false).forEach(t => groups.set(t.name, [...(t.values || [])]));
-            Object.entries(current || {}).forEach(([g, vals]) => {
-                const list = groups.get(g) || [];
-                (vals || []).forEach(v => { if (!list.includes(v)) list.push(v); });
-                groups.set(g, list);
-            });
-            if (!groups.size) {
-                box.innerHTML = '<p class="text-xs text-gray-400">Nenhum grupo de variação cadastrado ainda.</p>';
-                return;
-            }
-            box.innerHTML = [...groups].map(([g, vals]) => `
-                <fieldset class="rounded-lg border border-gray-200 p-3" data-group-box="${esc(g)}">
-                    <legend class="px-1 text-sm font-medium text-gray-700">${esc(g)} <span class="var-count ml-1 text-xs font-normal text-gray-400"></span></legend>
-                    <div class="mb-2 flex gap-3 text-xs">
-                        <button type="button" class="text-indigo-600 underline" data-vall="${esc(g)}">Marcar todas</button>
-                        <button type="button" class="text-gray-500 underline" data-vnone="${esc(g)}">Limpar</button>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        ${vals.map(v => {
-                            const c = variationSwatch(v);
-                            return `<label class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-sm hover:bg-gray-50"><input type="checkbox" class="var-opt" data-group="${esc(g)}" data-value="${esc(v)}" ${((current || {})[g] || []).includes(v) ? 'checked' : ''}> ${c ? `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:${c}"></i>` : ''}${esc(v)}</label>`;
-                        }).join('')}
-                    </div>
-                </fieldset>
-            `).join('');
-            updateVarCounts();
-        }
+      document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || '{}'));
+            if (Array.isArray(parsed.products) && parsed.products.length) state.products = parsed.products;
+            if (Array.isArray(parsed.baths)) state.baths = parsed.baths;
+            if (Array.isArray(parsed.supplies)) state.supplies = parsed.supplies;
+            if (parsed.pricingParams) state.pricingParams = parsed.pricingParams;
+            if (Array.isArray(parsed.pricingChannels) && parsed.pricingChannels.length) state.pricingChannels = parsed.pricingChannels;
+            if (parsed.enabledOptionalChannels) state.enabledOptionalChannels = parsed.enabledOptionalChannels;
+            if (Array.isArray(parsed.customChannels)) state.customChannels = parsed.customChannels;
 
-        function updateVarCounts() {
-            document.querySelectorAll('#prod-variations [data-group-box]').forEach(fs => {
-                const all = fs.querySelectorAll('.var-opt');
-                const on = fs.querySelectorAll('.var-opt:checked');
-                const el = fs.querySelector('.var-count');
-                el.textContent = on.length ? `${on.length} de ${all.length} marcadas` : 'nenhuma marcada — o cliente não verá este grupo';
-                el.className = 'var-count ml-1 text-xs font-normal ' + (on.length ? 'text-emerald-600' : 'text-gray-400');
-            });
-        }
+            state.selectedIndex = Math.min(Math.max(0, state.selectedIndex), Math.max(0, state.products.length - 1));
+            renderCustomChannelButtons();
+            renderProductList();
+            loadProductIntoForm(state.selectedIndex);
+            if (state.activeView === 'pricing') renderPricingView();
+            saveState();
+            showToast('Backup JSON restaurado com sucesso.');
+          } catch (err) {
+            showToast('Erro ao restaurar backup JSON.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
 
-        document.getElementById('prod-variations').addEventListener('click', (e) => {
-            const b = e.target.closest('[data-vall],[data-vnone]');
-            if (!b) return;
-            const g = b.dataset.vall ?? b.dataset.vnone;
-            document.querySelectorAll('#prod-variations .var-opt').forEach(i => {
-                if (i.dataset.group === g) i.checked = b.dataset.vall !== undefined;
-            });
-            updateVarCounts();
+      document.getElementById('btnApplyPricingToForm').addEventListener('click', () => {
+        const prod = state.products[state.selectedIndex];
+        if (!prod) return showToast('Selecione um produto.');
+        const key = prod.SKU_Base || prod.ID_Produto || String(state.selectedIndex);
+        const checkedIds = Array.from(document.querySelectorAll('[data-supply]:checked')).map(el => el.dataset.supply);
+        const params = {
+          custoBase: Number(document.getElementById('prCustoBase').value) || 0,
+          pesoBase: Number(document.getElementById('prPesoBase').value) || 0,
+          margemTipo: document.getElementById('prMargemTipo').value === 'valor' ? 'valor' : 'perc',
+          margemPct: Number(document.getElementById('prMargemPct').value) || 0,
+          banhoId: document.getElementById('prBanhoSelect').value,
+          supplyIds: checkedIds
+        };
+        state.pricingParams[key] = params;
+
+        const calc = computePricingForProduct(prod, params);
+        const site = calc.channels.find(c => c.id === 'Site' || c.name === 'Site');
+        const shopee = calc.channels.find(c => c.id === 'Shopee' || c.name === 'Shopee');
+        const ml = calc.channels.find(c => c.id === 'Mercado Livre' || c.name === 'Mercado Livre');
+
+        if (site) prod.Preco_Base = site.price.toFixed(2);
+        if (shopee) prod.Preco_Shopee = shopee.price.toFixed(2);
+        if (ml) prod.Preco_ML = ml.price.toFixed(2);
+        prod.Peso_Gramas = calc.totalWeight.toFixed(2);
+
+        loadProductIntoForm(state.selectedIndex);
+        renderProductList();
+        saveState();
+        showToast('Preços e peso total aplicados ao cadastro.');
+      });
+
+      ['prCustoBase', 'prPesoBase', 'prMargemTipo', 'prMargemPct', 'prBanhoSelect'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          const prod = state.products[state.selectedIndex] || createEmptyProduct();
+          const key = prod.SKU_Base || prod.ID_Produto || String(state.selectedIndex);
+          const prev = state.pricingParams[key] || {};
+          const checkedIds = Array.from(document.querySelectorAll('[data-supply]:checked')).map(el => el.dataset.supply);
+          const margemTipo = document.getElementById('prMargemTipo').value === 'valor' ? 'valor' : 'perc';
+          state.pricingParams[key] = {
+            ...prev,
+            custoBase: Number(document.getElementById('prCustoBase').value) || 0,
+            pesoBase: Number(document.getElementById('prPesoBase').value) || 0,
+            margemTipo,
+            margemPct: Number(document.getElementById('prMargemPct').value) || 0,
+            banhoId: document.getElementById('prBanhoSelect').value,
+            supplyIds: checkedIds
+          };
+          saveState();
+          renderPricingView();
         });
-        document.getElementById('prod-variations').addEventListener('change', updateVarCounts);
+      });
 
-        async function loadVariationTypes() {
-            try {
-                typesCache = (await getDocs(collection(db, 'variationTypes')))
-                    .docs.map(d => ({ id: d.id, ...d.data() }))
-                    .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR'));
-            } catch (e) {
-                console.error('Variações:', e);
-                typesCache = [];
-            }
-            renderVariationPicker();
+      document.getElementById('pricingProductSelect').addEventListener('change', (e) => {
+        state.selectedIndex = Number(e.target.value) || 0;
+        loadProductIntoForm(state.selectedIndex);
+        renderProductList();
+        renderPricingView();
+      });
+
+      document.getElementById('btnAddBathQuick').addEventListener('click', () => {
+        openBathSupplyModal('bath', null);
+      });
+
+      document.getElementById('btnAddSupplyQuick').addEventListener('click', () => {
+        openBathSupplyModal('supply', null);
+      });
+
+      document.getElementById('btnCloseBathSupplyModal').addEventListener('click', closeBathSupplyModal);
+      document.getElementById('btnCancelBathSupply').addEventListener('click', closeBathSupplyModal);
+      document.getElementById('btnSaveBathSupply').addEventListener('click', saveBathSupplyModal);
+      document.getElementById('btnDeleteBathSupply').addEventListener('click', deleteBathSupplyModal);
+
+      document.getElementById('btnAdminAuth').addEventListener('click', () => {
+        document.getElementById('authError').classList.add('hidden');
+        document.getElementById('authModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseAuthModal').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
+      document.getElementById('btnCancelAuth').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
+      document.getElementById('btnAuthLogout').addEventListener('click', async () => {
+        if (fbAuth) await fbAuth.signOut();
+        document.getElementById('authModal').classList.add('hidden');
+        showToast('Desconectado da nuvem.');
+      });
+      document.getElementById('btnAuthSubmit').addEventListener('click', async () => {
+        const errEl = document.getElementById('authError');
+        errEl.classList.add('hidden');
+        if (!fbAuth) {
+          errEl.textContent = 'Firebase Auth não inicializado. Recarregue a página.';
+          errEl.classList.remove('hidden');
+          return;
         }
-
-        function readVariations() {
-            const out = {};
-            document.querySelectorAll('#prod-variations .var-opt:checked').forEach(i => {
-                (out[i.dataset.group] = out[i.dataset.group] || []).push(i.dataset.value);
-            });
-            return out;
+        const email = document.getElementById('authEmail').value.trim();
+        const pass = document.getElementById('authPassword').value;
+        try {
+          await fbAuth.signInWithEmailAndPassword(email, pass);
+          document.getElementById('authPassword').value = '';
+          document.getElementById('authModal').classList.add('hidden');
+        } catch (err) {
+          console.error('Erro login Firebase:', err);
+          const code = err?.code || 'erro-desconhecido';
+          if (code === 'auth/unauthorized-domain') {
+            errEl.textContent = `Domínio não autorizado no Firebase (${window.location.hostname || 'local'}). Adicione em Authentication → Settings → Domínios autorizados.`;
+          } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+            errEl.textContent = `E-mail ou senha inválidos (${code}).`;
+          } else {
+            errEl.textContent = `Erro no login: ${code} — ${err?.message || ''}`;
+          }
+          errEl.classList.remove('hidden');
         }
+      });
+    }
 
-        function resetExtraFields() {
-            document.getElementById('prod-active').checked = true;
-            renderVariationPicker();
-        }
+    function openBathSupplyModal(kind, id) {
+      state.bathSupplyEditor = { kind, id };
+      const isBath = kind === 'bath';
+      document.getElementById('bathFields').classList.toggle('hidden', !isBath);
+      document.getElementById('supplyFields').classList.toggle('hidden', isBath);
+      document.getElementById('btnDeleteBathSupply').classList.toggle('hidden', !id);
 
-        async function loadAdminProducts() {
-            try {
-                const querySnapshot = await getDocs(collection(db, "products"));
-                metricProductsCount.textContent = querySnapshot.size;
-                productsCache = [];
+      if (isBath) {
+        const b = state.baths.find(x => x.id === id) || { nome: '', cotacaoMetal: 400, milesimos: 3, taxaServico: 1 };
+        document.getElementById('bathSupplyModalTitle').textContent = id ? 'Editar Banho' : 'Novo Banho';
+        document.getElementById('bathName').value = b.nome || '';
+        document.getElementById('bathQuote').value = b.cotacaoMetal ?? 400;
+        document.getElementById('bathMilesimos').value = b.milesimos ?? 3;
+        document.getElementById('bathFee').value = b.taxaServico ?? 1;
+      } else {
+        const s = state.supplies.find(x => x.id === id) || { nome: '', custo: 0, peso: 0, somarAoBanho: false };
+        document.getElementById('bathSupplyModalTitle').textContent = id ? 'Editar Insumo' : 'Novo Insumo';
+        document.getElementById('supplyName').value = s.nome || '';
+        document.getElementById('supplyCost').value = s.custo ?? 0;
+        document.getElementById('supplyWeight').value = s.peso ?? 0;
+        document.getElementById('supplyAddBath').checked = !!s.somarAoBanho;
+      }
+      document.getElementById('bathSupplyModal').classList.remove('hidden');
+    }
 
-                if (querySnapshot.empty) {
-                    productsTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">Nenhum produto cadastrado.</td></tr>`;
-                    return;
-                }
+    function closeBathSupplyModal() {
+      document.getElementById('bathSupplyModal').classList.add('hidden');
+    }
 
-                productsTableBody.innerHTML = '';
-                querySnapshot.forEach((docSnap) => {
-                    const product = { id: docSnap.id, ...docSnap.data() };
-                    productsCache.push(product);
+    function saveBathSupplyModal() {
+      const { kind, id } = state.bathSupplyEditor;
+      if (kind === 'bath') {
+        const nome = document.getElementById('bathName').value.trim();
+        if (!nome) return showToast('Informe o nome do banho.');
+        const record = {
+          id: id || `banho_${Date.now()}`,
+          nome,
+          cotacaoMetal: Number(document.getElementById('bathQuote').value) || 0,
+          milesimos: Number(document.getElementById('bathMilesimos').value) || 0,
+          taxaServico: Number(document.getElementById('bathFee').value) || 0
+        };
+        const idx = state.baths.findIndex(x => x.id === id);
+        if (idx >= 0) state.baths[idx] = record;
+        else state.baths.push(record);
+      } else {
+        const nome = document.getElementById('supplyName').value.trim();
+        if (!nome) return showToast('Informe o nome do insumo.');
+        const record = {
+          id: id || `insumo_${Date.now()}`,
+          nome,
+          custo: Number(document.getElementById('supplyCost').value) || 0,
+          peso: Number(document.getElementById('supplyWeight').value) || 0,
+          somarAoBanho: document.getElementById('supplyAddBath').checked
+        };
+        const idx = state.supplies.findIndex(x => x.id === id);
+        if (idx >= 0) state.supplies[idx] = record;
+        else state.supplies.push(record);
+      }
+      saveState();
+      closeBathSupplyModal();
+      renderPricingView();
+      showToast('Salvo com sucesso.');
+    }
 
-                    const mainImage = (product.images && product.images.length > 0)
-                        ? product.images[0]
-                        : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="%23e5e7eb"/></svg>';
+    function deleteBathSupplyModal() {
+      const { kind, id } = state.bathSupplyEditor;
+      if (!id) return;
+      if (kind === 'bath') state.baths = state.baths.filter(x => x.id !== id);
+      else state.supplies = state.supplies.filter(x => x.id !== id);
+      saveState();
+      closeBathSupplyModal();
+      renderPricingView();
+      showToast('Removido.');
+    }
 
-                    const isConfirmingDelete = pendingDeleteId === product.id;
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <img src="${esc(mainImage)}" class="h-12 w-12 object-contain bg-white rounded-lg border border-gray-200" alt="${esc(product.sku)}">
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-bold text-gray-900">${esc(product.sku)}</div><div class="text-xs text-gray-400">${(product.images||[]).length} foto(s)</div>
-                            <div class="text-sm text-gray-500 truncate max-w-xs">${esc(product.name)}</div>${product.active === false ? '<span class="mt-1 inline-block rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-600">Oculto na loja</span>' : ''}${product.stock !== undefined && product.stock !== null ? `<span class="ml-1 text-xs text-gray-400">Estoque: ${esc(product.stock)}</span>` : ''}${Object.keys(product.variations || {}).length ? `<div class="text-xs text-indigo-500">${esc(Object.entries(product.variations).map(([g, v]) => g + ": " + v.join("/")).join(" · "))}</div>` : ''}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${esc(product.category)}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            <span class="font-bold text-indigo-600">R$ ${Number(product.priceWholesale).toFixed(2)}</span><br>
-                            <span class="text-xs text-gray-400">Varejo: R$ ${Number(product.priceRetail).toFixed(2)}</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                            <button type="button" data-act="images" data-sku="${esc(product.sku)}" class="text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-images mr-1"></i>Imagens</button>
-                            <button type="button" data-act="toggle" data-id="${esc(product.id)}" class="${product.active === false ? 'text-emerald-700 bg-emerald-50 hover:text-emerald-900' : 'text-amber-700 bg-amber-50 hover:text-amber-900'} px-3 py-1.5 rounded-lg transition"><i class="fa-solid ${product.active === false ? 'fa-play' : 'fa-pause'} mr-1"></i>${product.active === false ? 'Ativar' : 'Pausar'}</button>
-                            <button type="button" data-act="edit" data-id="${esc(product.id)}" class="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-pen-to-square mr-1"></i>Editar</button>
-                            ${isConfirmingDelete
-                                ? `<button type="button" data-act="confirm-delete" data-id="${esc(product.id)}" class="text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">Confirmar</button><button type="button" data-act="cancel-delete" class="text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg transition">Cancelar</button>`
-                                : `<button type="button" data-act="delete" data-id="${esc(product.id)}" class="text-red-600 hover:text-red-900 bg-red-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-trash mr-1"></i>Excluir</button>`
-                            }
-                        </td>
-                    `;
-                    productsTableBody.appendChild(tr);
-                });
-            } catch (error) {
-                console.error("Erro ao carregar produtos:", error);
-                productsTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-sm text-red-500">Erro ao carregar os dados.</td></tr>`;
-            }
-        }
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                loginScreen.classList.add('hidden');
-                adminPanel.classList.remove('hidden');
-                userEmailDisplay.textContent = user.email;
-                loadAdminProducts().then(loadCategories);
-                loadVariationTypes();
-            } else {
-                adminPanel.classList.add('hidden');
-                loginScreen.classList.remove('hidden');
-            }
-        });
-
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            loginError.classList.add('hidden');
-            try {
-                await signInWithEmailAndPassword(auth, document.getElementById('login-email').value, document.getElementById('login-password').value);
-            } catch (error) {
-                loginError.textContent = "Erro ao entrar: Verifique suas credenciais.";
-                loginError.classList.remove('hidden');
-            }
-        });
-
-        logoutBtn.addEventListener('click', async () => {
-            try { await signOut(auth); } catch (error) { console.error(error); }
-        });
-
-        productsTableBody.addEventListener('click', async (e) => {
-            const b = e.target.closest('button[data-act]');
-            if (!b) return;
-            const act = b.dataset.act;
-            const id = b.dataset.id;
-
-            if (act === 'images') {
-                window.open('cdn.html?sku=' + encodeURIComponent(b.dataset.sku), '_blank', 'noopener');
-            } else if (act === 'toggle') {
-                const p = productsCache.find(x => x.id === id);
-                if (!p) return;
-                const next = p.active === false;
-                try {
-                    await updateDoc(doc(db, "products", id), { active: next });
-                    try {
-                        await addDoc(collection(db, "adminLogs"), {
-                            type: "products",
-                            summary: `${next ? "Ativou" : "Pausou"} o produto ${p.sku}`,
-                            user: auth.currentUser?.email || "",
-                            at: new Date().toISOString()
-                        });
-                    } catch (err) {
-                        console.warn("Histórico não gravado.", err);
-                    }
-                    showFeedback(`Produto ${p.sku} ${next ? 'ativado' : 'pausado'} na loja.`, 'success');
-                    loadAdminProducts();
-                } catch (err) {
-                    console.error("Erro ao pausar/ativar:", err);
-                    showFeedback("Não foi possível alterar o produto.", 'error');
-                }
-            } else if (act === 'edit') {
-                const product = productsCache.find(p => p.id === id);
-                if (!product) return;
-                editingDocIdInput.value = product.id;
-                document.getElementById('prod-sku').value = product.sku;
-                document.getElementById('prod-name').value = product.name;
-                fillCategorySelect(product.category);
-                document.getElementById('prod-price-wholesale').value = product.priceWholesale;
-                document.getElementById('prod-price-retail').value = product.priceRetail;
-                document.getElementById('prod-min-qty').value = parseInt(product.minQty, 10) > 0 ? parseInt(product.minQty, 10) : '';
-                document.getElementById('prod-seo-title').value = product.seoTitle || '';
-                document.getElementById('prod-seo-desc').value = product.seoDescription || '';
-                document.getElementById('prod-active').checked = product.active !== false;
-                document.getElementById('prod-desc').value = product.description || '';
-                document.getElementById('prod-attrs').value = formatAttributes(product.attributes);
-                document.getElementById('prod-highlights').value = (product.highlights || []).join('; ');
-                setNum('prod-stock', product.stock);
-                setNum('prod-cost', product.cost);
-                setNum('prod-weight', product.weightG);
-                setNum('prod-len', product.lengthCm);
-                setNum('prod-wid', product.widthCm);
-                setNum('prod-hei', product.heightCm);
-                renderVariationPicker(product.variations);
-                formTitle.innerHTML = `<i class="fa-solid fa-pen-to-square mr-2 text-indigo-600"></i>Editar Produto: ${esc(product.sku)}`;
-                submitBtn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Atualizar Produto';
-                cancelEditBtn.classList.remove('hidden');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else if (act === 'delete') {
-                pendingDeleteId = id;
-                loadAdminProducts();
-            } else if (act === 'cancel-delete') {
-                pendingDeleteId = null;
-                loadAdminProducts();
-            } else if (act === 'confirm-delete') {
-                try {
-                    await deleteDoc(doc(db, "products", id));
-                    pendingDeleteId = null;
-                    showFeedback("Produto excluído com sucesso.", 'success');
-                    loadAdminProducts();
-                } catch (err) {
-                    console.error("Erro ao excluir:", err);
-                    showFeedback("Erro ao excluir o produto.", 'error');
-                }
-            }
-        });
-
-        cancelEditBtn.addEventListener('click', () => {
-            productForm.reset();
-            resetExtraFields();
-            editingDocIdInput.value = '';
-            formTitle.innerHTML = `<i class="fa-solid fa-box-open mr-2 text-indigo-600"></i>Novo Produto / Referência`;
-            submitBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Salvar Produto no Firestore';
-            cancelEditBtn.classList.add('hidden');
-        });
-
-        document.getElementById('manage-images-btn').addEventListener('click', () => {
-            const sku = normalizeSku(document.getElementById('prod-sku').value);
-            window.open(isValidSku(sku) ? 'cdn.html?sku=' + encodeURIComponent(sku) : 'cdn.html', '_blank', 'noopener');
-        });
-
-        productForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const docId = editingDocIdInput.value;
-            const sku = document.getElementById('prod-sku').value.trim().toUpperCase();
-            const name = document.getElementById('prod-name').value;
-            const category = document.getElementById('prod-category').value;
-            const priceWholesale = parseFloat(document.getElementById('prod-price-wholesale').value);
-            const priceRetail = parseFloat(document.getElementById('prod-price-retail').value);
-            const minQtyRaw = parseInt(document.getElementById('prod-min-qty').value, 10);
-            const minQty = minQtyRaw > 0 ? Math.min(999, minQtyRaw) : 0;
-            const seoTitle = document.getElementById('prod-seo-title').value.trim().slice(0, 70);
-            const seoDescription = document.getElementById('prod-seo-desc').value.trim().slice(0, 200);
-
-            if (!isValidSku(sku)) {
-                showFeedback('Informe um SKU válido (letras, números e hífen).', 'error');
-                return;
-            }
-
-            const stockNum = numOrNull('prod-stock');
-            const extra = {
-                active: document.getElementById('prod-active').checked,
-                description: document.getElementById('prod-desc').value.trim().slice(0, 2000),
-                attributes: parseAttributes(document.getElementById('prod-attrs').value),
-                highlights: parseList(document.getElementById('prod-highlights').value),
-                stock: stockNum === null ? null : Math.trunc(stockNum),
-                cost: numOrNull('prod-cost'),
-                weightG: numOrNull('prod-weight'),
-                lengthCm: numOrNull('prod-len'),
-                widthCm: numOrNull('prod-wid'),
-                heightCm: numOrNull('prod-hei'),
-                variations: readVariations(),
-            };
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Salvando...';
-
-            try {
-                let imageUrls = [];
-                if (docId) {
-                    const existingProduct = productsCache.find(p => p.id === docId);
-                    imageUrls = existingProduct && Array.isArray(existingProduct.images) ? existingProduct.images : [];
-                } else {
-                    try { imageUrls = await publicProductImages(sku); } catch (_) { imageUrls = []; }
-                }
-
-                if (docId) {
-                    await updateDoc(doc(db, "products", docId), {
-                        sku, name, category, priceWholesale, priceRetail, minQty, seoTitle, seoDescription, images: imageUrls, ...extra
-                    });
-                    showFeedback(`Produto ${sku} atualizado com sucesso.`, 'success');
-                } else {
-                    await addDoc(collection(db, "products"), {
-                        sku, name, category, priceWholesale, priceRetail, minQty, seoTitle, seoDescription, images: imageUrls, ...extra, createdAt: new Date().toISOString()
-                    });
-                    showFeedback(`Produto ${sku} cadastrado com sucesso.`, 'success');
-                }
-
-                productForm.reset();
-                resetExtraFields();
-                editingDocIdInput.value = '';
-                formTitle.innerHTML = `<i class="fa-solid fa-box-open mr-2 text-indigo-600"></i>Novo Produto / Referência`;
-                submitBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Salvar Produto no Firestore';
-                cancelEditBtn.classList.add('hidden');
-                loadAdminProducts();
-            } catch (error) {
-                console.error(error);
-                showFeedback("Erro ao salvar produto.", 'error');
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = docId ? '<i class="fa-solid fa-floppy-disk mr-2"></i>Atualizar Produto' : '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Salvar Produto no Firestore';
-            }
-        });
-    </script>
+    loadState();
+    renderCustomChannelButtons();
+    renderProductList();
+    loadProductIntoForm(state.selectedIndex);
+    bindEvents();
+    initFirebaseSync();
+  </script>
 </body>
 </html>
