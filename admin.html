@@ -40,15 +40,16 @@
     <!-- PAINEL ADMINISTRATIVO -->
     <div id="admin-panel" class="min-h-full flex flex-col hidden">
         <header class="bg-white shadow-sm border-b border-gray-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap justify-between items-center gap-2">
                 <div class="flex items-center space-x-3">
                     <span class="text-xl font-bold text-indigo-600"><i class="fa-solid fa-gem mr-2"></i>Luary Dashboard</span>
                 </div>
-                <div class="flex items-center space-x-4">
+                <div class="flex flex-wrap items-center gap-2">
                     <span id="user-email-display" class="text-sm text-gray-600 font-medium"></span>
-                    <a href="pedidos.html" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg font-medium mr-2"><i class="fa-solid fa-clipboard-list mr-1"></i> Pedidos</a>
-                    <a href="content-admin.html" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium mr-2"><i class="fa-solid fa-sliders mr-1"></i> Conteúdo do Site</a>
-                <button id="logout-btn" class="bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition duration-150">
+                    <a href="pedidos.html" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg font-medium text-sm"><i class="fa-solid fa-clipboard-list mr-1"></i> Pedidos</a>
+                    <a href="content-admin.html" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium text-sm"><i class="fa-solid fa-sliders mr-1"></i> Conteúdo do Site</a>
+                    <a href="luary_cadastro_ia.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium text-sm"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Cadastro IA</a>
+                    <button id="logout-btn" class="bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition duration-150">
                         <i class="fa-solid fa-right-from-bracket mr-2"></i>Sair
                     </button>
                 </div>
@@ -71,6 +72,9 @@
                     <p class="text-3xl font-bold text-green-600 mt-2">Online</p>
                 </div>
             </div>
+
+            <!-- Feedback inline (substitui alertas bloqueantes) -->
+            <div id="admin-feedback" class="hidden rounded-xl border px-4 py-3 text-sm font-medium"></div>
 
             <!-- Formulário de Cadastro / Edição -->
             <div class="bg-white shadow-sm rounded-xl border border-gray-200 p-6">
@@ -214,6 +218,58 @@
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+        // Resolve local helper modules safely; if the preview frame uses a non-hierarchical
+        // base URL (such as blob: or srcdoc:), fall back to the public site origin or no-op helpers.
+        const canUseRelativeModules = /^https?:$/i.test(window.location.protocol) && Boolean(window.location.host);
+        const moduleBase = canUseRelativeModules ? "./" : "https://www.luaryshop.com.br/";
+
+        async function loadHelperModules() {
+            try {
+                const [cdnMod, importMod, orderMod] = await Promise.all([
+                    import(`${moduleBase}cdn-lib.js`),
+                    import(`${moduleBase}import-core.js`),
+                    import(`${moduleBase}order-calc.js`)
+                ]);
+                return {
+                    publicProductImages: cdnMod.publicProductImages,
+                    normalizeSku: cdnMod.normalizeSku,
+                    isValidSku: cdnMod.isValidSku,
+                    parseAttributes: importMod.parseAttributes,
+                    formatAttributes: importMod.formatAttributes,
+                    parseList: importMod.parseList,
+                    variationSwatch: orderMod.variationSwatch
+                };
+            } catch (err) {
+                console.warn("Módulos locais indisponíveis neste contexto; usando fallbacks seguros.", err);
+                return {
+                    publicProductImages: async () => [],
+                    normalizeSku: (v) => String(v || "").trim().toUpperCase(),
+                    isValidSku: (v) => /^[A-Z0-9_-]{2,40}$/i.test(String(v || "").trim()),
+                    parseAttributes: (raw) => {
+                        const out = {};
+                        String(raw || "").split(";").forEach((part) => {
+                            const [k, ...rest] = part.split(":");
+                            if (k && rest.length) out[k.trim()] = rest.join(":").trim();
+                        });
+                        return out;
+                    },
+                    formatAttributes: (attrs) => Object.entries(attrs || {}).map(([k, v]) => `${k}: ${v}`).join("; "),
+                    parseList: (raw) => String(raw || "").split(";").map((s) => s.trim()).filter(Boolean),
+                    variationSwatch: () => ""
+                };
+            }
+        }
+
+        const {
+            publicProductImages,
+            normalizeSku,
+            isValidSku,
+            parseAttributes,
+            formatAttributes,
+            parseList,
+            variationSwatch
+        } = await loadHelperModules();
+
         const firebaseConfig = {
             apiKey: "AIzaSyCanlMwdfuD9gmVt62nJYYetj4K2-BfWEc",
             authDomain: "luary-system.firebaseapp.com",
@@ -223,9 +279,6 @@
             appId: "1:996287172742:web:4ff8c22a01cabe4015c107"
         };
 
-        import { publicProductImages, normalizeSku, isValidSku } from "./cdn-lib.js";
-        import { parseAttributes, formatAttributes, parseList } from "./import-core.js";
-        import { variationSwatch } from "./order-calc.js";
         const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
         const app = initializeApp(firebaseConfig);
@@ -238,7 +291,8 @@
         const loginError = document.getElementById('login-error');
         const logoutBtn = document.getElementById('logout-btn');
         const userEmailDisplay = document.getElementById('user-email-display');
-        
+        const feedbackEl = document.getElementById('admin-feedback');
+
         const productForm = document.getElementById('product-form');
         const submitBtn = document.getElementById('submit-btn');
         const metricProductsCount = document.getElementById('metric-products-count');
@@ -248,67 +302,141 @@
         const cancelEditBtn = document.getElementById('cancel-edit-btn');
 
         let productsCache = [];
-        let categoriesCache = [], typesCache = [];
-        const numOrNull = (id) => { const v = document.getElementById(id).value; if (v === '') return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
-        const setNum = (id, v) => { document.getElementById(id).value = v === null || v === undefined ? '' : v; };
+        let categoriesCache = [];
+        let typesCache = [];
+        let pendingDeleteId = null;
 
-        // Categorias: uma única lista (Central de conteúdo → Categorias). Categorias que só existem em produtos antigos também aparecem.
+        function showFeedback(message, type = 'info') {
+            feedbackEl.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-900');
+            if (type === 'error') {
+                feedbackEl.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+            } else if (type === 'success') {
+                feedbackEl.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+            } else {
+                feedbackEl.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-900');
+            }
+            feedbackEl.textContent = message;
+        }
+
+        const numOrNull = (id) => {
+            const v = document.getElementById(id).value;
+            if (v === '') return null;
+            const n = Number(v);
+            return Number.isFinite(n) && n >= 0 ? n : null;
+        };
+        const setNum = (id, v) => {
+            document.getElementById(id).value = v === null || v === undefined ? '' : v;
+        };
+
         function fillCategorySelect(selected) {
             const sel = document.getElementById('prod-category');
-            const names = [...categoriesCache].filter(c => c.active !== false).sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR')).map(c => String(c.name));
+            const names = [...categoriesCache]
+                .filter(c => c.active !== false)
+                .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR'))
+                .map(c => String(c.name));
             const known = new Set(names.map(n => n.trim().toUpperCase()));
             const extra = [...new Set(productsCache.map(p => String(p.category || '').trim()).filter(c => c && !known.has(c.toUpperCase())))];
             const keep = selected !== undefined ? selected : sel.value;
             if (keep && !known.has(String(keep).trim().toUpperCase()) && !extra.includes(keep)) extra.push(keep);
-            sel.innerHTML = '<option value="">Selecione…</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') + extra.map(n => `<option value="${esc(n)}">${esc(n)} (não cadastrada)</option>`).join('');
+            sel.innerHTML = '<option value="">Selecione…</option>'
+                + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+                + extra.map(n => `<option value="${esc(n)}">${esc(n)} (não cadastrada)</option>`).join('');
             sel.value = keep || '';
         }
+
         async function loadCategories() {
-            try { categoriesCache = (await getDocs(collection(db, 'categories'))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.error('Categorias:', e); categoriesCache = []; }
+            try {
+                categoriesCache = (await getDocs(collection(db, 'categories'))).docs.map(d => ({ id: d.id, ...d.data() }));
+            } catch (e) {
+                console.error('Categorias:', e);
+                categoriesCache = [];
+            }
             fillCategorySelect();
         }
 
-        // Variações: grupos vindos de Central de conteúdo → Variações (+ grupos que o produto já tem)
         function renderVariationPicker(current = {}) {
             const box = document.getElementById('prod-variations');
             const groups = new Map();
             typesCache.filter(t => t.active !== false).forEach(t => groups.set(t.name, [...(t.values || [])]));
-            Object.entries(current || {}).forEach(([g, vals]) => { const list = groups.get(g) || []; (vals || []).forEach(v => { if (!list.includes(v)) list.push(v); }); groups.set(g, list); });
-            if (!groups.size) { box.innerHTML = '<p class="text-xs text-gray-400">Nenhum grupo de variação cadastrado ainda.</p>'; return; }
-            box.innerHTML = [...groups].map(([g, vals]) => `<fieldset class="rounded-lg border border-gray-200 p-3" data-group-box="${esc(g)}"><legend class="px-1 text-sm font-medium text-gray-700">${esc(g)} <span class="var-count ml-1 text-xs font-normal text-gray-400"></span></legend><div class="mb-2 flex gap-3 text-xs"><button type="button" class="text-indigo-600 underline" data-vall="${esc(g)}">Marcar todas</button><button type="button" class="text-gray-500 underline" data-vnone="${esc(g)}">Limpar</button></div><div class="flex flex-wrap gap-2">${vals.map(v => { const c = variationSwatch(v); return `<label class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-sm hover:bg-gray-50"><input type="checkbox" class="var-opt" data-group="${esc(g)}" data-value="${esc(v)}" ${((current || {})[g] || []).includes(v) ? 'checked' : ''}> ${c ? `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:${c}"></i>` : ''}${esc(v)}</label>`; }).join('')}</div></fieldset>`).join('');
+            Object.entries(current || {}).forEach(([g, vals]) => {
+                const list = groups.get(g) || [];
+                (vals || []).forEach(v => { if (!list.includes(v)) list.push(v); });
+                groups.set(g, list);
+            });
+            if (!groups.size) {
+                box.innerHTML = '<p class="text-xs text-gray-400">Nenhum grupo de variação cadastrado ainda.</p>';
+                return;
+            }
+            box.innerHTML = [...groups].map(([g, vals]) => `
+                <fieldset class="rounded-lg border border-gray-200 p-3" data-group-box="${esc(g)}">
+                    <legend class="px-1 text-sm font-medium text-gray-700">${esc(g)} <span class="var-count ml-1 text-xs font-normal text-gray-400"></span></legend>
+                    <div class="mb-2 flex gap-3 text-xs">
+                        <button type="button" class="text-indigo-600 underline" data-vall="${esc(g)}">Marcar todas</button>
+                        <button type="button" class="text-gray-500 underline" data-vnone="${esc(g)}">Limpar</button>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        ${vals.map(v => {
+                            const c = variationSwatch(v);
+                            return `<label class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-sm hover:bg-gray-50"><input type="checkbox" class="var-opt" data-group="${esc(g)}" data-value="${esc(v)}" ${((current || {})[g] || []).includes(v) ? 'checked' : ''}> ${c ? `<i style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:${c}"></i>` : ''}${esc(v)}</label>`;
+                        }).join('')}
+                    </div>
+                </fieldset>
+            `).join('');
             updateVarCounts();
         }
+
         function updateVarCounts() {
             document.querySelectorAll('#prod-variations [data-group-box]').forEach(fs => {
-                const all = fs.querySelectorAll('.var-opt'), on = fs.querySelectorAll('.var-opt:checked');
-                const el = fs.querySelector('.var-count'); el.textContent = on.length ? `${on.length} de ${all.length} marcadas` : 'nenhuma marcada — o cliente não verá este grupo';
+                const all = fs.querySelectorAll('.var-opt');
+                const on = fs.querySelectorAll('.var-opt:checked');
+                const el = fs.querySelector('.var-count');
+                el.textContent = on.length ? `${on.length} de ${all.length} marcadas` : 'nenhuma marcada — o cliente não verá este grupo';
                 el.className = 'var-count ml-1 text-xs font-normal ' + (on.length ? 'text-emerald-600' : 'text-gray-400');
             });
         }
+
         document.getElementById('prod-variations').addEventListener('click', (e) => {
-            const b = e.target.closest('[data-vall],[data-vnone]'); if (!b) return;
+            const b = e.target.closest('[data-vall],[data-vnone]');
+            if (!b) return;
             const g = b.dataset.vall ?? b.dataset.vnone;
-            document.querySelectorAll('#prod-variations .var-opt').forEach(i => { if (i.dataset.group === g) i.checked = b.dataset.vall !== undefined; });
+            document.querySelectorAll('#prod-variations .var-opt').forEach(i => {
+                if (i.dataset.group === g) i.checked = b.dataset.vall !== undefined;
+            });
             updateVarCounts();
         });
         document.getElementById('prod-variations').addEventListener('change', updateVarCounts);
+
         async function loadVariationTypes() {
-            try { typesCache = (await getDocs(collection(db, 'variationTypes'))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR')); } catch (e) { console.error('Variações:', e); typesCache = []; }
+            try {
+                typesCache = (await getDocs(collection(db, 'variationTypes')))
+                    .docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR'));
+            } catch (e) {
+                console.error('Variações:', e);
+                typesCache = [];
+            }
             renderVariationPicker();
         }
+
         function readVariations() {
             const out = {};
-            document.querySelectorAll('#prod-variations .var-opt:checked').forEach(i => { (out[i.dataset.group] = out[i.dataset.group] || []).push(i.dataset.value); });
+            document.querySelectorAll('#prod-variations .var-opt:checked').forEach(i => {
+                (out[i.dataset.group] = out[i.dataset.group] || []).push(i.dataset.value);
+            });
             return out;
         }
-        function resetExtraFields() { document.getElementById('prod-active').checked = true; renderVariationPicker(); }
+
+        function resetExtraFields() {
+            document.getElementById('prod-active').checked = true;
+            renderVariationPicker();
+        }
 
         async function loadAdminProducts() {
             try {
                 const querySnapshot = await getDocs(collection(db, "products"));
                 metricProductsCount.textContent = querySnapshot.size;
                 productsCache = [];
-                
+
                 if (querySnapshot.empty) {
                     productsTableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">Nenhum produto cadastrado.</td></tr>`;
                     return;
@@ -319,8 +447,11 @@
                     const product = { id: docSnap.id, ...docSnap.data() };
                     productsCache.push(product);
 
-                    const mainImage = (product.images && product.images.length > 0) ? product.images[0] : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="%23e5e7eb"/></svg>';
+                    const mainImage = (product.images && product.images.length > 0)
+                        ? product.images[0]
+                        : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="%23e5e7eb"/></svg>';
 
+                    const isConfirmingDelete = pendingDeleteId === product.id;
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td class="px-6 py-4 whitespace-nowrap">
@@ -337,9 +468,12 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
                             <button type="button" data-act="images" data-sku="${esc(product.sku)}" class="text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-images mr-1"></i>Imagens</button>
-                            <button type="button" data-act="toggle" data-id="${esc(product.id)}" class="${product.active === false ? 'text-emerald-700 bg-emerald-50 hover:text-emerald-900' : 'text-amber-700 bg-amber-50 hover:text-amber-900'} px-3 py-1.5 rounded-lg transition" title="${product.active === false ? 'Voltar a mostrar na loja' : 'Esconder da loja sem excluir'}"><i class="fa-solid ${product.active === false ? 'fa-play' : 'fa-pause'} mr-1"></i>${product.active === false ? 'Ativar' : 'Pausar'}</button>
+                            <button type="button" data-act="toggle" data-id="${esc(product.id)}" class="${product.active === false ? 'text-emerald-700 bg-emerald-50 hover:text-emerald-900' : 'text-amber-700 bg-amber-50 hover:text-amber-900'} px-3 py-1.5 rounded-lg transition"><i class="fa-solid ${product.active === false ? 'fa-play' : 'fa-pause'} mr-1"></i>${product.active === false ? 'Ativar' : 'Pausar'}</button>
                             <button type="button" data-act="edit" data-id="${esc(product.id)}" class="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-pen-to-square mr-1"></i>Editar</button>
-                            <button type="button" data-act="delete" data-id="${esc(product.id)}" class="text-red-600 hover:text-red-900 bg-red-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-trash mr-1"></i>Excluir</button>
+                            ${isConfirmingDelete
+                                ? `<button type="button" data-act="confirm-delete" data-id="${esc(product.id)}" class="text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">Confirmar</button><button type="button" data-act="cancel-delete" class="text-gray-700 bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg transition">Cancelar</button>`
+                                : `<button type="button" data-act="delete" data-id="${esc(product.id)}" class="text-red-600 hover:text-red-900 bg-red-50 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-trash mr-1"></i>Excluir</button>`
+                            }
                         </td>
                     `;
                     productsTableBody.appendChild(tr);
@@ -378,55 +512,81 @@
             try { await signOut(auth); } catch (error) { console.error(error); }
         });
 
-        // Função global para editar produto
-        // Ações da tabela por delegação (nada de dados dentro de handlers inline)
-        productsTableBody.addEventListener('click', (e) => {
+        productsTableBody.addEventListener('click', async (e) => {
             const b = e.target.closest('button[data-act]');
             if (!b) return;
-            if (b.dataset.act === 'images') window.open('cdn.html?sku=' + encodeURIComponent(b.dataset.sku), '_blank', 'noopener');
-            if (b.dataset.act === 'toggle') window.toggleProduct(b.dataset.id);
-            if (b.dataset.act === 'edit') window.editProduct(b.dataset.id);
-            if (b.dataset.act === 'delete') window.deleteProduct(b.dataset.id);
-        });
-        window.toggleProduct = async (id) => {
-            const p = productsCache.find(x => x.id === id);
-            if (!p) return;
-            const next = p.active === false; // pausado → ativa; ativo → pausa
-            try {
-                await updateDoc(doc(db, "products", id), { active: next });
-                try { await addDoc(collection(db, "adminLogs"), { type: "products", summary: `${next ? "Ativou" : "Pausou"} o produto ${p.sku}`, user: auth.currentUser?.email || "", at: new Date().toISOString() }); } catch (e) { console.warn("Histórico não gravado.", e); }
+            const act = b.dataset.act;
+            const id = b.dataset.id;
+
+            if (act === 'images') {
+                window.open('cdn.html?sku=' + encodeURIComponent(b.dataset.sku), '_blank', 'noopener');
+            } else if (act === 'toggle') {
+                const p = productsCache.find(x => x.id === id);
+                if (!p) return;
+                const next = p.active === false;
+                try {
+                    await updateDoc(doc(db, "products", id), { active: next });
+                    try {
+                        await addDoc(collection(db, "adminLogs"), {
+                            type: "products",
+                            summary: `${next ? "Ativou" : "Pausou"} o produto ${p.sku}`,
+                            user: auth.currentUser?.email || "",
+                            at: new Date().toISOString()
+                        });
+                    } catch (err) {
+                        console.warn("Histórico não gravado.", err);
+                    }
+                    showFeedback(`Produto ${p.sku} ${next ? 'ativado' : 'pausado'} na loja.`, 'success');
+                    loadAdminProducts();
+                } catch (err) {
+                    console.error("Erro ao pausar/ativar:", err);
+                    showFeedback("Não foi possível alterar o produto.", 'error');
+                }
+            } else if (act === 'edit') {
+                const product = productsCache.find(p => p.id === id);
+                if (!product) return;
+                editingDocIdInput.value = product.id;
+                document.getElementById('prod-sku').value = product.sku;
+                document.getElementById('prod-name').value = product.name;
+                fillCategorySelect(product.category);
+                document.getElementById('prod-price-wholesale').value = product.priceWholesale;
+                document.getElementById('prod-price-retail').value = product.priceRetail;
+                document.getElementById('prod-min-qty').value = parseInt(product.minQty, 10) > 0 ? parseInt(product.minQty, 10) : '';
+                document.getElementById('prod-seo-title').value = product.seoTitle || '';
+                document.getElementById('prod-seo-desc').value = product.seoDescription || '';
+                document.getElementById('prod-active').checked = product.active !== false;
+                document.getElementById('prod-desc').value = product.description || '';
+                document.getElementById('prod-attrs').value = formatAttributes(product.attributes);
+                document.getElementById('prod-highlights').value = (product.highlights || []).join('; ');
+                setNum('prod-stock', product.stock);
+                setNum('prod-cost', product.cost);
+                setNum('prod-weight', product.weightG);
+                setNum('prod-len', product.lengthCm);
+                setNum('prod-wid', product.widthCm);
+                setNum('prod-hei', product.heightCm);
+                renderVariationPicker(product.variations);
+                formTitle.innerHTML = `<i class="fa-solid fa-pen-to-square mr-2 text-indigo-600"></i>Editar Produto: ${esc(product.sku)}`;
+                submitBtn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Atualizar Produto';
+                cancelEditBtn.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (act === 'delete') {
+                pendingDeleteId = id;
                 loadAdminProducts();
-            } catch (error) {
-                console.error("Erro ao pausar/ativar:", error);
-                alert("Não foi possível alterar o produto.");
+            } else if (act === 'cancel-delete') {
+                pendingDeleteId = null;
+                loadAdminProducts();
+            } else if (act === 'confirm-delete') {
+                try {
+                    await deleteDoc(doc(db, "products", id));
+                    pendingDeleteId = null;
+                    showFeedback("Produto excluído com sucesso.", 'success');
+                    loadAdminProducts();
+                } catch (err) {
+                    console.error("Erro ao excluir:", err);
+                    showFeedback("Erro ao excluir o produto.", 'error');
+                }
             }
-        };
-        window.editProduct = (id) => {
-            const product = productsCache.find(p => p.id === id);
-            if (!product) return;
-
-            editingDocIdInput.value = product.id;
-            document.getElementById('prod-sku').value = product.sku;
-            document.getElementById('prod-name').value = product.name;
-            fillCategorySelect(product.category);
-            document.getElementById('prod-price-wholesale').value = product.priceWholesale;
-            document.getElementById('prod-price-retail').value = product.priceRetail;
-            document.getElementById('prod-min-qty').value = parseInt(product.minQty, 10) > 0 ? parseInt(product.minQty, 10) : '';
-            document.getElementById('prod-seo-title').value = product.seoTitle || '';
-            document.getElementById('prod-seo-desc').value = product.seoDescription || '';
-            document.getElementById('prod-active').checked = product.active !== false;
-            document.getElementById('prod-desc').value = product.description || '';
-            document.getElementById('prod-attrs').value = formatAttributes(product.attributes);
-            document.getElementById('prod-highlights').value = (product.highlights || []).join('; ');
-            setNum('prod-stock', product.stock); setNum('prod-cost', product.cost); setNum('prod-weight', product.weightG);
-            setNum('prod-len', product.lengthCm); setNum('prod-wid', product.widthCm); setNum('prod-hei', product.heightCm);
-            renderVariationPicker(product.variations);
-
-            formTitle.innerHTML = `<i class="fa-solid fa-pen-to-square mr-2 text-indigo-600"></i>Editar Produto: ${product.sku}`;
-            submitBtn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-2"></i>Atualizar Produto';
-            cancelEditBtn.classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        };
+        });
 
         cancelEditBtn.addEventListener('click', () => {
             productForm.reset();
@@ -437,22 +597,9 @@
             cancelEditBtn.classList.add('hidden');
         });
 
-        // Função global para excluir produto
-        window.deleteProduct = async (id) => {
-            if (!confirm("Tem certeza que deseja excluir este produto do sistema?")) return;
-            try {
-                await deleteDoc(doc(db, "products", id));
-                alert("Produto excluído com sucesso!");
-                loadAdminProducts();
-            } catch (error) {
-                console.error("Erro ao excluir:", error);
-                alert("Erro ao excluir o produto.");
-            }
-        };
-
         document.getElementById('manage-images-btn').addEventListener('click', () => {
             const sku = normalizeSku(document.getElementById('prod-sku').value);
-            window.open(isValidSku(sku) ? 'cdn.html?sku=' + encodeURIComponent(sku) : 'cdn.html', '_blank');
+            window.open(isValidSku(sku) ? 'cdn.html?sku=' + encodeURIComponent(sku) : 'cdn.html', '_blank', 'noopener');
         });
 
         productForm.addEventListener('submit', async (e) => {
@@ -467,14 +614,24 @@
             const minQty = minQtyRaw > 0 ? Math.min(999, minQtyRaw) : 0;
             const seoTitle = document.getElementById('prod-seo-title').value.trim().slice(0, 70);
             const seoDescription = document.getElementById('prod-seo-desc').value.trim().slice(0, 200);
-            if (!isValidSku(sku)) return alert('Informe um SKU válido (letras, números e hífen).');
+
+            if (!isValidSku(sku)) {
+                showFeedback('Informe um SKU válido (letras, números e hífen).', 'error');
+                return;
+            }
+
+            const stockNum = numOrNull('prod-stock');
             const extra = {
                 active: document.getElementById('prod-active').checked,
                 description: document.getElementById('prod-desc').value.trim().slice(0, 2000),
                 attributes: parseAttributes(document.getElementById('prod-attrs').value),
                 highlights: parseList(document.getElementById('prod-highlights').value),
-                stock: numOrNull('prod-stock') === null ? null : Math.trunc(numOrNull('prod-stock')), cost: numOrNull('prod-cost'), weightG: numOrNull('prod-weight'),
-                lengthCm: numOrNull('prod-len'), widthCm: numOrNull('prod-wid'), heightCm: numOrNull('prod-hei'),
+                stock: stockNum === null ? null : Math.trunc(stockNum),
+                cost: numOrNull('prod-cost'),
+                weightG: numOrNull('prod-weight'),
+                lengthCm: numOrNull('prod-len'),
+                widthCm: numOrNull('prod-wid'),
+                heightCm: numOrNull('prod-hei'),
                 variations: readVariations(),
             };
 
@@ -482,28 +639,24 @@
             submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Salvando...';
 
             try {
-                // Fotos são gerenciadas em cdn.html. Na edição, preserva as atuais; em produto novo,
-                // aproveita fotos já publicadas na pasta do SKU (se houver).
                 let imageUrls = [];
                 if (docId) {
                     const existingProduct = productsCache.find(p => p.id === docId);
                     imageUrls = existingProduct && Array.isArray(existingProduct.images) ? existingProduct.images : [];
                 } else {
-                    try { imageUrls = await publicProductImages(sku); } catch (e) { imageUrls = []; }
+                    try { imageUrls = await publicProductImages(sku); } catch (_) { imageUrls = []; }
                 }
 
                 if (docId) {
-                    // Atualizar produto existente
                     await updateDoc(doc(db, "products", docId), {
                         sku, name, category, priceWholesale, priceRetail, minQty, seoTitle, seoDescription, images: imageUrls, ...extra
                     });
-                    alert(`Produto ${sku} atualizado com sucesso!`);
+                    showFeedback(`Produto ${sku} atualizado com sucesso.`, 'success');
                 } else {
-                    // Criar novo produto
                     await addDoc(collection(db, "products"), {
                         sku, name, category, priceWholesale, priceRetail, minQty, seoTitle, seoDescription, images: imageUrls, ...extra, createdAt: new Date().toISOString()
                     });
-                    alert(`Produto ${sku} cadastrado com sucesso!`);
+                    showFeedback(`Produto ${sku} cadastrado com sucesso.`, 'success');
                 }
 
                 productForm.reset();
@@ -515,7 +668,7 @@
                 loadAdminProducts();
             } catch (error) {
                 console.error(error);
-                alert("Erro ao salvar produto.");
+                showFeedback("Erro ao salvar produto.", 'error');
             } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = docId ? '<i class="fa-solid fa-floppy-disk mr-2"></i>Atualizar Produto' : '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Salvar Produto no Firestore';
